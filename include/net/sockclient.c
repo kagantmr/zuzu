@@ -53,6 +53,7 @@ static Err SockCall(Handle port, const void *req, uint32_t len, Handle grant, Ha
     return MsgCallStatus(port, req, len, grant, granted);
 }
 
+/** @brief netd service the next Attach looks up; SockSetService changes it. */
 static const char *g_service = "/svc/netd";
 
 void SockSetService(const char *service) { g_service = service; }
