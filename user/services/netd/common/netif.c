@@ -10,6 +10,7 @@ NetInterface netif_lo = {
     .name = "lo",
     .index = NETIF_MAX,
     .link_up = true,
+    .flags = NETD_IF_F_LOOPBACK,
     .drv = {.tx_ring = &lo_ring,
             .rx_ring = &lo_ring,
             .stats = &lo_stats,

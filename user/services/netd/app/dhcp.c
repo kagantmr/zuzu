@@ -277,6 +277,8 @@ static __attribute__((cold)) void DhcpEnterBound(DhcpClient *c, const uint8_t *d
 static __attribute__((cold)) void DhcpAcdDone(NetInterface *nif, bool conflict)
 {
     DhcpClient *c = &clients[nif->index];
+    if (!c->enabled)
+        return;
     if (conflict) {
         LOG_WARN(LOG_TAG, "%u.%u.%u.%u in use, declining lease", IP4(c->offered_ip));
         DhcpSendDecline(c);
@@ -378,8 +380,15 @@ __attribute__((cold)) void DhcpStart(NetInterface *nif)
     memset(c, 0, sizeof(*c));
     c->nif = nif;
     c->enabled = true;
+    nif->flags |= NETD_IF_F_DHCP;
     nif->ip = nif->netmask = nif->gateway = nif->dns = 0;
     DhcpRestart(c);
+}
+
+void DhcpStop(NetInterface *nif)
+{
+    clients[nif->index].enabled = false;
+    nif->flags &= ~(uint32_t)NETD_IF_F_DHCP;
 }
 
 bool DhcpIsBound(const NetInterface *nif)

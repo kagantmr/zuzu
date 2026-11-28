@@ -10,6 +10,7 @@
 #include "globals.h"
 #include <convert.h>
 #include <net/packetring.h>
+#include <net/protocols/netd.h>
 #include <net/protocols/nic.h>
 
 /** @brief Number of interface slots. */
@@ -36,6 +37,7 @@ typedef struct {
     Ipv4Addr gateway;          /**< Default gateway learned on this interface. */
     Ipv4Addr dns;              /**< Resolver learned on this interface. */
     bool link_up;              /**< Link state last seen in drv.stats. */
+    uint32_t flags;            /**< NetdIfFlag bits. */
     NetifDriver drv;           /**< Driver link; doorbell is -1 while no driver is attached. */
 } NetInterface;
 

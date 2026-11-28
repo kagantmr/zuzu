@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief netd's service protocol: driver handshake and network interface queries.
+ * @brief netd's service protocol: driver handshake, interface queries and interface config.
  */
 
 #ifndef NETD_PROTOCOL_H
@@ -52,9 +52,22 @@ typedef enum {
 
     NETD_SET_RXFILTER, /**< Replace the interface's receive filter (NetdRxFilter); the reply is an
                           Err. */
+    NETD_IF_SET_ADDR,  /**< Set or clear an interface's address (NetdSetAddr); the reply is an Err. */
+    NETD_IF_SET_FLAGS, /**< Set and clear interface flags (NetdSetFlags); the reply is an Err. */
 
     NETD_OPCODE_COUNT /**< Number of opcodes. */
 } NetdOpcode;
+
+/** @brief Interface flags, as NetdNetif.flags reports them and NETD_IF_SET_FLAGS changes them. */
+typedef enum {
+    NETD_IF_F_DHCP = 1u << 0,     /**< A DHCP client configures the address. */
+    NETD_IF_F_FORWARD = 1u << 1,  /**< Packets for other hosts arriving here may be forwarded. */
+    NETD_IF_F_NAT = 1u << 2,      /**< Reserved: NAPT on traffic leaving here. */
+    NETD_IF_F_LOOPBACK = 1u << 3, /**< The loopback interface; read-only. */
+} NetdIfFlag;
+
+/** @brief Flags NETD_IF_SET_FLAGS may change. */
+#define NETD_IF_F_SETTABLE (NETD_IF_F_DHCP | NETD_IF_F_FORWARD)
 
 /** @brief Request carrying a bare NetdOpcode; currently unused. */
 typedef struct {
@@ -81,6 +94,8 @@ typedef struct {
     uint32_t rx_flags;    /**< Receive filter flags (NIC_CNTL_*) the driver was last given. */
     uint32_t mcast_count; /**< Number of valid entries in mcast. */
     MacAddr mcast[NIC_MCAST_MAX]; /**< Multicast addresses the driver was last given. */
+    uint32_t flags;      /**< NetdIfFlag bits. */
+    uint32_t config_gen; /**< netd-wide counter, bumped on every address or flag change. */
 } NetdNetif;
 
 /** @brief Request for NETD_SET_RXFILTER: the whole receive filter, replacing the current one. */
@@ -92,6 +107,25 @@ typedef struct {
     uint32_t mcast_count; /**< Number of entries in mcast, at most NIC_MCAST_MAX. */
     MacAddr mcast[NIC_MCAST_MAX]; /**< Multicast addresses to accept. */
 } NetdRxFilter;
+
+/** @brief Request for NETD_IF_SET_ADDR; refused with ERR_BUSY while NETD_IF_F_DHCP is set. */
+typedef struct {
+    uint8_t op;         /**< NETD_IF_SET_ADDR. */
+    uint8_t _pad[2];    /**< Zero, so the first word never reads as a SOCK_* command. */
+    uint8_t index;      /**< Slot of the interface, as NetdNetif.index gives it. */
+    Ipv4Addr ip;        /**< New address; 0 clears it. */
+    uint32_t prefix_len; /**< Subnet prefix length, 0 to 32. */
+    Ipv4Addr gateway;   /**< Default gateway through this interface, or 0 for none. */
+} NetdSetAddr;
+
+/** @brief Request for NETD_IF_SET_FLAGS: bits in @c set are turned on, then bits in @c clear off. */
+typedef struct {
+    uint8_t op;      /**< NETD_IF_SET_FLAGS. */
+    uint8_t _pad[2]; /**< Zero, so the first word never reads as a SOCK_* command. */
+    uint8_t index;   /**< Slot of the interface, as NetdNetif.index gives it. */
+    uint32_t set;    /**< NetdIfFlag bits to turn on; only NETD_IF_F_SETTABLE ones. */
+    uint32_t clear;  /**< NetdIfFlag bits to turn off; only NETD_IF_F_SETTABLE ones. */
+} NetdSetFlags;
 
 #ifdef __cplusplus
 }

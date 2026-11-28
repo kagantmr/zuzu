@@ -59,6 +59,58 @@ static bool ParseMac(const char *s, MacAddr mac)
     return true;
 }
 
+#define USAGE                                                                                      \
+    "usage: ifconfig [-S netd-service] [ifname [a.b.c.d/n [gw a.b.c.d] | 0 | dhcp on|off |\n"      \
+    "                forward on|off | promisc|allmulti on|off | mcast [mac ...]]]\n"
+
+/** @brief Send the @p len byte request in the message box and return netd's Err reply. */
+static Err CallForErr(Handle netd, uint32_t len)
+{
+    uint32_t got = 0;
+    Err rc = CallPort(netd, len, -1, &got, NULL);
+    if (rc == ZUZU_OK && got >= sizeof(Err))
+        memcpy(&rc, GetMessageBox(), sizeof(rc));
+    return rc;
+}
+
+/** @brief Apply "a.b.c.d/n [gw a.b.c.d]" or "0" (clear) to @p nif's address. */
+static Err SetAddress(Handle netd, const NetdNetif *nif, int argc, char **argv)
+{
+    NetdSetAddr req = {.op = NETD_IF_SET_ADDR, .index = (uint8_t)nif->index};
+    bool clear = !strcmp(argv[1], "0");
+    if (!clear && !Ipv4ParseCidr(argv[1], &req.ip, &req.prefix_len)) {
+        printf(USAGE);
+        return ERR_BADARG;
+    }
+    if (argc == 4 && !strcmp(argv[2], "gw") && !clear) {
+        if (!Ipv4ToBytes(argv[3], &req.gateway)) {
+            printf("ifconfig: bad gateway %s\n", argv[3]);
+            return ERR_BADARG;
+        }
+    } else if (argc != 2) {
+        printf(USAGE);
+        return ERR_BADARG;
+    }
+    MsgWrite(&req, sizeof(req));
+    return CallForErr(netd, sizeof(req));
+}
+
+/** @brief Apply "dhcp on|off" or "forward on|off" to @p nif's flags. */
+static Err SetFlag(Handle netd, const NetdNetif *nif, uint32_t bit, int argc, char **argv)
+{
+    bool on = argc == 3 && !strcmp(argv[2], "on");
+    if (argc != 3 || (!on && strcmp(argv[2], "off"))) {
+        printf(USAGE);
+        return ERR_BADARG;
+    }
+    NetdSetFlags req = {.op = NETD_IF_SET_FLAGS,
+                        .index = (uint8_t)nif->index,
+                        .set = on ? bit : 0,
+                        .clear = on ? 0 : bit};
+    MsgWrite(&req, sizeof(req));
+    return CallForErr(netd, sizeof(req));
+}
+
 /** @brief Apply "promisc on|off", "allmulti on|off" or "mcast [mac...]" on top of the current
  * filter. */
 static Err SetFilter(Handle netd, const NetdNetif *nif, int argc, char **argv)
@@ -88,18 +140,14 @@ static Err SetFilter(Handle netd, const NetdNetif *nif, int argc, char **argv)
                                                       : 0;
         bool on = argc == 3 && !strcmp(argv[2], "on");
         if (!bit || argc != 3 || (!on && strcmp(argv[2], "off"))) {
-            printf("usage: ifconfig [ifname] [promisc|allmulti on|off] [mcast [mac ...]]\n");
+            printf(USAGE);
             return ERR_BADARG;
         }
         req.flags = on ? (req.flags | bit) : (req.flags & ~bit);
     }
 
     MsgWrite(&req, sizeof(req));
-    uint32_t got = 0;
-    Err rc = CallPort(netd, sizeof(req), -1, &got, NULL);
-    if (rc == ZUZU_OK && got >= sizeof(Err))
-        memcpy(&rc, GetMessageBox(), sizeof(rc));
-    return rc;
+    return CallForErr(netd, sizeof(req));
 }
 
 /** @brief Print one interface's configuration and counters. */
@@ -113,6 +161,9 @@ static void PrintNetif(const NetdNetif *n)
     printf("  GATEWAY  %u.%u.%u.%u\n", IP4(n->gateway));
     printf("  DNS      %u.%u.%u.%u\n", IP4(n->dns));
     printf("  LINK     %s\n", n->link_up ? "up" : "down");
+    printf("  FLAGS    %s%s%s%s\n", n->flags & NETD_IF_F_DHCP ? "dhcp " : "static ",
+           n->flags & NETD_IF_F_FORWARD ? "forward " : "", n->flags & NETD_IF_F_NAT ? "nat " : "",
+           n->flags & NETD_IF_F_LOOPBACK ? "loopback" : "");
     printf("  FILTER   %s%s%u multicast\n", n->rx_flags & NIC_CNTL_PROMISC ? "promisc " : "",
            n->rx_flags & NIC_CNTL_ALLMULTI ? "allmulti " : "", n->mcast_count);
     printf("  RX       %u packets, %u errors, %u oversize, %u ring full, %u overflows\n",
@@ -132,9 +183,15 @@ static void PrintNetif(const NetdNetif *n)
 
 int main(int argc, char **argv)
 {
-    Handle netd = LookupService("/svc/netd");
+    const char *service = "/svc/netd";
+    if (argc >= 3 && !strcmp(argv[1], "-S")) {
+        service = argv[2];
+        argc -= 2;
+        argv += 2;
+    }
+    Handle netd = LookupService(service);
     if (netd < 0) {
-        printf("ifconfig: can't find /svc/netd (%d)\n", netd);
+        printf("ifconfig: can't find %s (%d)\n", service, netd);
         return ERR_SYSDOWN;
     }
 
@@ -167,9 +224,21 @@ int main(int argc, char **argv)
     }
 
     if (argc > 1) {
-        rc = SetFilter(netd, &nif, argc, argv);
+        const char *what = "the filter";
+        if (!strcmp(argv[1], "dhcp")) {
+            what = "dhcp";
+            rc = SetFlag(netd, &nif, NETD_IF_F_DHCP, argc, argv);
+        } else if (!strcmp(argv[1], "forward")) {
+            what = "forwarding";
+            rc = SetFlag(netd, &nif, NETD_IF_F_FORWARD, argc, argv);
+        } else if (!strcmp(argv[1], "0") || strchr(argv[1], '/')) {
+            what = "the address";
+            rc = SetAddress(netd, &nif, argc, argv);
+        } else {
+            rc = SetFilter(netd, &nif, argc, argv);
+        }
         if (rc != ZUZU_OK) {
-            printf("ifconfig: cannot set the filter (%d)\n", rc);
+            printf("ifconfig: cannot set %s: %s\n", what, StrToError(rc));
             return rc;
         }
         rc = GetNetif(netd, (uint8_t)nif.index, &nif);

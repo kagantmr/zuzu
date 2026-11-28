@@ -50,6 +50,12 @@ void Ipv4ToStr(Ipv4Addr ip, char *buf);
  */
 bool Ipv4ToBytes(const char *s, Ipv4Addr *out);
 
+/** @brief Subnet mask with the first @p prefix_len bits set, in Ipv4ToBytes byte order. */
+Ipv4Addr Ipv4PrefixMask(uint32_t prefix_len);
+
+/** @brief Parse "a.b.c.d/n" into @p ip and @p prefix_len; false if malformed. */
+bool Ipv4ParseCidr(const char *s, Ipv4Addr *ip, uint32_t *prefix_len);
+
 #ifdef __cplusplus
 }
 #endif

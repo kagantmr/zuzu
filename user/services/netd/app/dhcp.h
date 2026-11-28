@@ -87,6 +87,8 @@ typedef void (*DhcpBoundCb)(NetInterface *nif);
 void DhcpInit(DhcpBoundCb on_bound);
 /* Runs a DHCP client on nif, clearing its addresses and starting DORA. */
 void DhcpStart(NetInterface *nif);
+/** @brief Stops nif's DHCP client; the address it holds stays, now static. */
+void DhcpStop(NetInterface *nif);
 void DhcpTick(void);
 bool DhcpIsBound(const NetInterface *nif);
 void DhcpLinkDown(NetInterface *nif);

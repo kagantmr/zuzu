@@ -41,37 +41,16 @@ static int g_static_count;
 static bool ParseStaticAddr(const char *arg)
 {
     const char *eq = strchr(arg, '=');
-    const char *slash = eq ? strchr(eq, '/') : NULL;
-    if (!eq || !slash || eq == arg || (size_t)(eq - arg) >= NETIF_NAME_MAX ||
-        g_static_count >= NETIF_MAX)
-        return false;
-
-    char ipbuf[16];
-    size_t iplen = (size_t)(slash - eq - 1);
-    if (iplen == 0 || iplen >= sizeof(ipbuf))
-        return false;
-    memcpy(ipbuf, eq + 1, iplen);
-    ipbuf[iplen] = '\0';
-
-    unsigned prefix = 0;
-    const char *p = slash + 1;
-    if (!*p)
-        return false;
-    for (; *p; p++) {
-        if (*p < '0' || *p > '9')
-            return false;
-        prefix = prefix * 10 + (unsigned)(*p - '0');
-    }
-    if (prefix > 32)
+    if (!eq || eq == arg || (size_t)(eq - arg) >= NETIF_NAME_MAX || g_static_count >= NETIF_MAX)
         return false;
 
     StaticAddr *s = &g_static[g_static_count];
     memset(s, 0, sizeof(*s));
-    memcpy(s->name, arg, (size_t)(eq - arg));
-    if (!Ipv4ToBytes(ipbuf, &s->ip))
+    uint32_t prefix;
+    if (!Ipv4ParseCidr(eq + 1, &s->ip, &prefix))
         return false;
-    uint32_t mask = prefix ? ~0u << (32 - prefix) : 0;
-    s->netmask = htonl(mask);
+    memcpy(s->name, arg, (size_t)(eq - arg));
+    s->netmask = Ipv4PrefixMask(prefix);
     g_static_count++;
     return true;
 }
@@ -166,6 +145,69 @@ static NetInterface *NetifFrom(unsigned start)
     return start <= NETIF_MAX ? &netif_lo : NULL;
 }
 
+/** @brief Bumped on every address or flag change; NETD_GET_NETIF reports it. */
+static uint32_t g_config_gen;
+
+/** @brief Whether the sender of @p call may change interface config; every caller is root for now. */
+static bool NetdMayConfigure(const PortWaitResult *call)
+{
+    (void)call;
+    return true;
+}
+
+/** @brief The configurable interface in slot @p index, or NULL. */
+static NetInterface *NetifAt(unsigned index)
+{
+    return index < NETIF_MAX && NetifAttached(&netifs[index]) ? &netifs[index] : NULL;
+}
+
+/** @brief Apply a NETD_IF_SET_ADDR request to @p nif. */
+static Err SetAddr(NetInterface *nif, const NetdSetAddr *req)
+{
+    if (nif->flags & NETD_IF_F_DHCP)
+        return ERR_BUSY;
+    if (req->prefix_len > 32)
+        return ERR_BADARG;
+
+    ArpFlush(nif);
+    nif->ip = req->ip;
+    nif->netmask = req->ip ? Ipv4PrefixMask(req->prefix_len) : 0;
+    nif->gateway = req->ip ? req->gateway : 0;
+    g_config_gen++;
+    if (nif->ip) {
+        ArpRequest(nif, nif->ip);
+        LOG_INFO(LOG_TAG, "%s: address %u.%u.%u.%u/%u", nif->name, IP4(nif->ip),
+                 (unsigned)req->prefix_len);
+    } else {
+        LOG_INFO(LOG_TAG, "%s: address cleared", nif->name);
+    }
+    return ZUZU_OK;
+}
+
+/** @brief Apply a NETD_IF_SET_FLAGS request to @p nif. */
+static Err SetFlags(NetInterface *nif, const NetdSetFlags *req)
+{
+    if ((req->set | req->clear) & ~(uint32_t)NETD_IF_F_SETTABLE)
+        return ERR_BADARG;
+    uint32_t flags = (nif->flags | req->set) & ~req->clear;
+    uint32_t changed = flags ^ nif->flags;
+
+    if (changed & NETD_IF_F_DHCP) {
+        if (flags & NETD_IF_F_DHCP) {
+            ArpFlush(nif);
+            DhcpStart(nif);
+        } else {
+            DhcpStop(nif);
+        }
+    }
+    nif->flags = (nif->flags & ~(uint32_t)NETD_IF_F_FORWARD) | (flags & NETD_IF_F_FORWARD);
+    if (changed) {
+        g_config_gen++;
+        LOG_INFO(LOG_TAG, "%s: flags 0x%x", nif->name, nif->flags);
+    }
+    return ZUZU_OK;
+}
+
 static void CtlReject(Err err, Handle granted)
 {
     if (granted >= 0)
@@ -197,7 +239,9 @@ static void HandleNetdCall(const PortWaitResult *call)
                          .gateway = nif->gateway,
                          .dns = nif->dns,
                          .link_up = !stats->link_down,
-                         .rx_flags = cntl->flags};
+                         .rx_flags = cntl->flags,
+                         .flags = nif->flags,
+                         .config_gen = g_config_gen};
         memcpy(out.mac, nif->mac, sizeof(out.mac));
         strncpy(out.name, nif->name, sizeof(out.name) - 1);
         for (int i = 0; i < NIC_STAT_COUNT; i++)
@@ -219,12 +263,40 @@ static void HandleNetdCall(const PortWaitResult *call)
             rc = ERR_BADARG;
         } else {
             memcpy(&req, GetMessageBox(), sizeof(req));
-            if (req.index >= NETIF_MAX || !NetifAttached(&netifs[req.index]))
+            if (!NetdMayConfigure(call))
+                rc = ERR_NOPERM;
+            else if (!NetifAt(req.index))
                 rc = ERR_NOENT;
             else if (req.mcast_count > NIC_MCAST_MAX)
                 rc = ERR_BADARG;
             else
                 rc = SetRxFilter(&netifs[req.index], &req);
+        }
+        MsgWrite(&rc, sizeof(rc));
+        CtlReply(sizeof(rc), -1);
+    } break;
+    case NETD_IF_SET_ADDR:
+    case NETD_IF_SET_FLAGS: {
+        if (call->granted >= 0)
+            HandleClose(call->granted);
+
+        Err rc;
+        NetInterface *nif = NULL;
+        size_t need = op == NETD_IF_SET_ADDR ? sizeof(NetdSetAddr) : sizeof(NetdSetFlags);
+        if (call->xlen < need)
+            rc = ERR_BADARG;
+        else if (!NetdMayConfigure(call))
+            rc = ERR_NOPERM;
+        else if (!(nif = NetifAt(((const uint8_t *)GetMessageBox())[3])))
+            rc = ERR_NOENT;
+        else if (op == NETD_IF_SET_ADDR) {
+            NetdSetAddr req;
+            memcpy(&req, GetMessageBox(), sizeof(req));
+            rc = SetAddr(nif, &req);
+        } else {
+            NetdSetFlags req;
+            memcpy(&req, GetMessageBox(), sizeof(req));
+            rc = SetFlags(nif, &req);
         }
         MsgWrite(&rc, sizeof(rc));
         CtlReply(sizeof(rc), -1);
