@@ -99,7 +99,7 @@ static void CheckLink(void)
 static __attribute__((cold)) void OnDhcpBound(NetInterface *nif)
 {
     LOG_INFO(LOG_TAG, "network up: %s ip %u.%u.%u.%u gw %u.%u.%u.%u dns %u.%u.%u.%u",
-             nif->name, IP4(nif->ip), IP4(nif->gateway), IP4(nif->dns));
+             nif->name, IP4(nif->ip), IP4(RouteGateway(nif)), IP4(nif->dns));
 }
 
 static Err InitNetdServices(void)
@@ -173,7 +173,6 @@ static Err SetAddr(NetInterface *nif, const NetdSetAddr *req)
     ArpFlush(nif);
     nif->ip = req->ip;
     nif->netmask = req->ip ? Ipv4PrefixMask(req->prefix_len) : 0;
-    nif->gateway = req->ip ? req->gateway : 0;
     RouteSetConnected(nif);
     RouteFlush(nif, ROUTE_STATIC);
     if (nif->ip && req->gateway) {
@@ -214,6 +213,32 @@ static Err SetFlags(NetInterface *nif, const NetdSetFlags *req)
     return ZUZU_OK;
 }
 
+/** @brief Apply a NETD_ROUTE_ADD or NETD_ROUTE_DEL request. */
+static Err SetRoute(uint8_t op, const NetdRouteReq *req)
+{
+    if (req->prefix_len > 32)
+        return ERR_BADARG;
+    if (op == NETD_ROUTE_DEL) {
+        if (!RouteDel(req->dst, (uint8_t)req->prefix_len, ROUTE_STATIC))
+            return ERR_NOENT;
+    } else {
+        NetInterface *nif = NetifAt(req->ifindex);
+        if (!nif)
+            return ERR_NOENT;
+        if (req->gateway && (!nif->ip || !NetifOnLink(nif, req->gateway)))
+            return ERR_BADARG;
+        if (req->metric > UINT16_MAX)
+            return ERR_BADARG;
+        if (!RouteAdd(req->dst, (uint8_t)req->prefix_len, req->gateway, nif,
+                      (uint16_t)req->metric, ROUTE_STATIC))
+            return ERR_BUFFULL;
+    }
+    g_config_gen++;
+    LOG_INFO(LOG_TAG, "route %s %u.%u.%u.%u/%u", op == NETD_ROUTE_DEL ? "del" : "add",
+             IP4(req->dst), (unsigned)req->prefix_len);
+    return ZUZU_OK;
+}
+
 static void CtlReject(Err err, Handle granted)
 {
     if (granted >= 0)
@@ -242,7 +267,7 @@ static void HandleNetdCall(const PortWaitResult *call)
         NetdNetif out = {.index = nif->index,
                          .ip = nif->ip,
                          .netmask = nif->netmask,
-                         .gateway = nif->gateway,
+                         .gateway = RouteGateway(nif),
                          .dns = nif->dns,
                          .link_up = !stats->link_down,
                          .rx_flags = cntl->flags,
@@ -303,6 +328,43 @@ static void HandleNetdCall(const PortWaitResult *call)
             NetdSetFlags req;
             memcpy(&req, GetMessageBox(), sizeof(req));
             rc = SetFlags(nif, &req);
+        }
+        MsgWrite(&rc, sizeof(rc));
+        CtlReply(sizeof(rc), -1);
+    } break;
+    case NETD_ROUTE_GET: {
+        if (call->granted >= 0)
+            HandleClose(call->granted);
+
+        unsigned index = call->xlen >= sizeof(NetdGetRoute) ? ((const uint8_t *)GetMessageBox())[3] : 0;
+        const Route *r = RouteAt(index);
+        if (!r) {
+            CtlReject(ERR_NOENT, -1);
+            return;
+        }
+        NetdRoute out = {.dst = r->dst,
+                         .prefix_len = r->prefix_len,
+                         .gateway = r->gateway,
+                         .ifindex = r->nif->index,
+                         .metric = r->metric,
+                         .origin = r->origin};
+        MsgWrite(&out, sizeof(out));
+        CtlReply(sizeof(out), -1);
+    } break;
+    case NETD_ROUTE_ADD:
+    case NETD_ROUTE_DEL: {
+        if (call->granted >= 0)
+            HandleClose(call->granted);
+
+        Err rc;
+        NetdRouteReq req;
+        if (call->xlen < sizeof(req)) {
+            rc = ERR_BADARG;
+        } else if (!NetdMayConfigure(call)) {
+            rc = ERR_NOPERM;
+        } else {
+            memcpy(&req, GetMessageBox(), sizeof(req));
+            rc = SetRoute(op, &req);
         }
         MsgWrite(&rc, sizeof(rc));
         CtlReply(sizeof(rc), -1);

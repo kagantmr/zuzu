@@ -7,10 +7,11 @@
 #include <types.h>
 
 typedef struct {
-    NetInterface *nif;     /* interface whose tx ring holds slot */
-    NicFrame *slot; /* reserved tx-ring slot (head not yet advanced) */
+    NetInterface *nif; /* interface whose tx ring holds slot */
+    NicFrame *slot;    /* reserved tx-ring slot (head not yet advanced) */
     uint16_t front;    /* offset of the current outermost byte          */
     uint16_t end;      /* offset one past the last byte                 */
+    Ipv4Addr next_hop; /**< Next hop of this packet. */
 } TxFrame;
 
 /* Reserve a slot in nif's tx ring leaving "headroom" bytes in front of the payload.

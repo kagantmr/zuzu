@@ -34,7 +34,6 @@ typedef struct {
     MacAddr mac;               /**< Hardware address reported by the driver. */
     Ipv4Addr ip;               /**< IPv4 address, 0 until configured. */
     Ipv4Addr netmask;          /**< Subnet mask of ip. */
-    Ipv4Addr gateway;          /**< Default gateway learned on this interface. */
     Ipv4Addr dns;              /**< Resolver learned on this interface. */
     bool link_up;              /**< Link state last seen in drv.stats. */
     uint32_t flags;            /**< NetdIfFlag bits. */
@@ -50,7 +49,7 @@ extern NetInterface netif_lo;
 /** @brief Numbers every slot of netifs[]; call once at startup. */
 void NetifInit(void);
 
-/** @brief Default interface: the attached one with a gateway, else the first attached one. */
+/** @brief Interface of the default route, else the first attached one. */
 NetInterface *NetifDefault(void);
 
 /** @brief The interface single-interface code uses until routing picks one per packet. */
@@ -77,7 +76,7 @@ static inline Ipv4Addr NetifSource(const NetInterface *n, Ipv4Addr dst)
     return n == &netif_lo ? dst : n->ip;
 }
 
-/** @brief Interface to send to @p dst on: lo for local addresses, the one whose subnet holds it, else the one with a gateway. */
+/** @brief Interface to send to @p dst on: lo for local addresses, else the one the route table picks. */
 NetInterface *NetifRoute(Ipv4Addr dst);
 
 /** @brief The attached interface that owns address @p ip, or NULL. */

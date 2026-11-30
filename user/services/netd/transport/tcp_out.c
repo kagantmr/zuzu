@@ -2,6 +2,7 @@
 #include "../common/txframe.h"
 #include "../link/eth.h"
 #include "../net/ip.h"
+#include "../net/route.h"
 #include "tcp_opts.h"
 #include "tcp_pcb.h"
 #include <convert.h>
@@ -53,7 +54,7 @@ int TcpOutput(TcpPcb *pcb, uint8_t flags, uint16_t data_len)
     }
 
     TxFrame f;
-    int rc = TxFrameInit(&f, NetifRoute(pcb->remote_ip), sizeof(EthHdr) + sizeof(IpHeader));
+    int rc = TxFrameRoute(&f, pcb->remote_ip, sizeof(EthHdr) + sizeof(IpHeader));
     if (rc != ZUZU_OK)
         return rc;
 

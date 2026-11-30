@@ -10,6 +10,7 @@ int TxFrameInit(TxFrame *f, NetInterface *nif, uint16_t headroom)
     f->nif = nif;
     f->front = headroom;
     f->end = headroom;
+    f->next_hop = 0;
     return ZUZU_OK;
 }
 

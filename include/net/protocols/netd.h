@@ -54,6 +54,10 @@ typedef enum {
                           Err. */
     NETD_IF_SET_ADDR,  /**< Set or clear an interface's address (NetdSetAddr); the reply is an Err. */
     NETD_IF_SET_FLAGS, /**< Set and clear interface flags (NetdSetFlags); the reply is an Err. */
+    NETD_ROUTE_GET,    /**< Read one route table entry (NetdGetRoute); the reply is a NetdRoute or an
+                          Err. */
+    NETD_ROUTE_ADD,    /**< Add or replace a static route (NetdRouteReq); the reply is an Err. */
+    NETD_ROUTE_DEL,    /**< Delete static routes to a network (NetdRouteReq); the reply is an Err. */
 
     NETD_OPCODE_COUNT /**< Number of opcodes. */
 } NetdOpcode;
@@ -126,6 +130,42 @@ typedef struct {
     uint32_t set;    /**< NetdIfFlag bits to turn on; only NETD_IF_F_SETTABLE ones. */
     uint32_t clear;  /**< NetdIfFlag bits to turn off; only NETD_IF_F_SETTABLE ones. */
 } NetdSetFlags;
+
+/** @brief Who installed a route, as NetdRoute.origin reports it. */
+typedef enum {
+    NETD_ROUTE_CONNECTED = 0, /**< Subnet of an interface address. */
+    NETD_ROUTE_DHCP,          /**< Learned from a DHCP lease. */
+    NETD_ROUTE_STATIC,        /**< Added by configuration; the only kind ADD and DEL touch. */
+    NETD_ROUTE_LOOPBACK,      /**< 127.0.0.0/8 via lo. */
+} NetdRouteOrigin;
+
+/** @brief Request for NETD_ROUTE_GET: the route at position @c index in lookup order. */
+typedef struct {
+    uint8_t op;      /**< NETD_ROUTE_GET. */
+    uint8_t _pad[2]; /**< Zero, so the first word never reads as a SOCK_* command. */
+    uint8_t index;   /**< Position in the table; ERR_NOENT past the end. */
+} NetdGetRoute;
+
+/** @brief One route, as NETD_ROUTE_GET returns it. */
+typedef struct {
+    Ipv4Addr dst;        /**< Destination network. */
+    uint32_t prefix_len; /**< Prefix length, 0 to 32. */
+    Ipv4Addr gateway;    /**< Next hop, or 0 when the network is on-link. */
+    uint32_t ifindex;    /**< Interface slot, as NetdNetif.index gives it. */
+    uint32_t metric;     /**< Preference among equal prefixes; lower wins. */
+    uint32_t origin;     /**< NetdRouteOrigin. */
+} NetdRoute;
+
+/** @brief Request for NETD_ROUTE_ADD and NETD_ROUTE_DEL. */
+typedef struct {
+    uint8_t op;          /**< NETD_ROUTE_ADD or NETD_ROUTE_DEL. */
+    uint8_t _pad[2];     /**< Zero, so the first word never reads as a SOCK_* command. */
+    uint8_t ifindex;     /**< ADD: interface slot, as NetdNetif.index gives it. DEL: ignored. */
+    Ipv4Addr dst;        /**< Destination network; host bits are ignored. */
+    uint32_t prefix_len; /**< Prefix length, 0 to 32. */
+    Ipv4Addr gateway;    /**< ADD: next hop on the interface's subnet, or 0 for on-link. */
+    uint32_t metric;     /**< ADD: preference among equal prefixes; lower wins. */
+} NetdRouteReq;
 
 #ifdef __cplusplus
 }

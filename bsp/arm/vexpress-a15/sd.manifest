@@ -5,6 +5,7 @@ hello_newlib
 kilo
 nettest
 ifconfig
+netctl
 cat
 ls
 logs

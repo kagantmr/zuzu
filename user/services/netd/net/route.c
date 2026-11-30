@@ -23,6 +23,22 @@ static void RouteRemoveAt(size_t i)
     route_count--;
 }
 
+const Route *RouteDefault(const NetInterface *nif)
+{
+    for (size_t i = 0; i < route_count; i++) {
+        const Route *r = &route_table[i];
+        if (r->prefix_len == 0 && (!nif || r->nif == nif))
+            return r;
+    }
+    return NULL;
+}
+
+Ipv4Addr RouteGateway(const NetInterface *nif)
+{
+    const Route *r = RouteDefault(nif);
+    return r ? r->gateway : 0;
+}
+
 /** @brief Inserts @p r at its sorted position; the table must have room. */
 static const Route *RouteInsert(const Route *r)
 {
@@ -50,7 +66,8 @@ const Route *RouteAdd(Ipv4Addr dst, uint8_t prefix_len, Ipv4Addr gateway, NetInt
     };
     for (size_t i = 0; i < route_count; i++) {
         Route *e = &route_table[i];
-        if (e->dst == r.dst && e->prefix_len == prefix_len && e->nif == nif) {
+        if (e->dst == r.dst && e->prefix_len == prefix_len && e->nif == nif &&
+            e->origin == origin) {
             RouteRemoveAt(i);
             break;
         }
@@ -60,14 +77,15 @@ const Route *RouteAdd(Ipv4Addr dst, uint8_t prefix_len, Ipv4Addr gateway, NetInt
     return RouteInsert(&r);
 }
 
-size_t RouteDel(Ipv4Addr dst, uint8_t prefix_len)
+size_t RouteDel(Ipv4Addr dst, uint8_t prefix_len, uint8_t origin)
 {
     if (prefix_len > 32)
         return 0;
     dst &= Ipv4PrefixMask(prefix_len);
     size_t removed = 0;
     for (size_t i = 0; i < route_count;) {
-        if (route_table[i].dst == dst && route_table[i].prefix_len == prefix_len) {
+        const Route *r = &route_table[i];
+        if (r->dst == dst && r->prefix_len == prefix_len && r->origin == origin) {
             RouteRemoveAt(i);
             removed++;
         } else {
@@ -120,4 +138,22 @@ void RouteSetConnected(NetInterface *nif)
     RouteFlush(nif, ROUTE_CONNECTED);
     if (nif->ip)
         RouteAdd(nif->ip, __builtin_popcount(nif->netmask), 0, nif, 0, ROUTE_CONNECTED);
+}
+
+int TxFrameRoute(TxFrame *f, Ipv4Addr dst, uint16_t headroom)
+{
+    if (Ipv4IsLoopback(dst) || NetifByIp(dst)) {
+        int rc = TxFrameInit(f, &netif_lo, headroom);
+        f->next_hop = dst;
+        return rc;
+    }
+
+    const Route *r = RouteLookup(dst);
+    if (!r)
+        return ERR_NOENT;
+    int rc = TxFrameInit(f, r->nif, headroom);
+    if (rc != ZUZU_OK)
+        return rc;
+    f->next_hop = (r->gateway && dst != BROADCAST_IP) ? r->gateway : dst;
+    return ZUZU_OK;
 }

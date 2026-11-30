@@ -30,34 +30,21 @@ void NetifInit(void)
 
 NetInterface *NetifDefault(void)
 {
-    NetInterface *first = NULL;
-    for (int i = 0; i < NETIF_MAX; i++) {
-        NetInterface *n = &netifs[i];
-        if (!NetifAttached(n))
-            continue;
-        if (n->gateway)
-            return n;
-        if (!first)
-            first = n;
-    }
-    return first ? first : &netifs[0];
+    const Route *r = RouteDefault(NULL);
+    if (r)
+        return r->nif;
+    for (int i = 0; i < NETIF_MAX; i++)
+        if (NetifAttached(&netifs[i]))
+            return &netifs[i];
+    return &netifs[0];
 }
 
 NetInterface *NetifRoute(Ipv4Addr dst)
 {
     if (Ipv4IsLoopback(dst) || NetifByIp(dst))
         return &netif_lo;
-    NetInterface *dflt = NULL;
-    for (int i = 0; i < NETIF_MAX; i++) {
-        NetInterface *n = &netifs[i];
-        if (!NetifAttached(n) || n->ip == 0)
-            continue;
-        if (dst != BROADCAST_IP && NetifOnLink(n, dst))
-            return n;
-        if (!dflt && n->gateway)
-            dflt = n;
-    }
-    return dflt ? dflt : NetifDefault();
+    const Route *r = RouteLookup(dst);
+    return r ? r->nif : NetifDefault();
 }
 
 NetInterface *NetifByIp(Ipv4Addr ip)

@@ -9,6 +9,7 @@
 
 #include "../common/globals.h"
 #include "../common/netif.h"
+#include "../common/txframe.h"
 #include <stddef.h>
 #include <stdint.h>
 
@@ -17,10 +18,10 @@
 
 /** @brief Who installed a route. */
 typedef enum {
-    ROUTE_CONNECTED, /**< Subnet of an interface address. */
-    ROUTE_DHCP,      /**< Learned from a DHCP lease. */
-    ROUTE_STATIC,    /**< Added by configuration. */
-    ROUTE_LOOPBACK,  /**< 127.0.0.0/8 via lo. */
+    ROUTE_CONNECTED = NETD_ROUTE_CONNECTED, /**< Subnet of an interface address. */
+    ROUTE_DHCP = NETD_ROUTE_DHCP,           /**< Learned from a DHCP lease. */
+    ROUTE_STATIC = NETD_ROUTE_STATIC,       /**< Added by configuration. */
+    ROUTE_LOOPBACK = NETD_ROUTE_LOOPBACK,   /**< 127.0.0.0/8 via lo. */
 } RouteOrigin;
 
 /** @brief One route table entry. */
@@ -34,7 +35,7 @@ typedef struct {
 } Route;
 
 /**
- * @brief Adds a route, or updates the one with the same dst, prefix and interface.
+ * @brief Adds a route, or replaces the one with the same dst, prefix, interface and origin.
  * @param dst Destination network; host bits are masked off.
  * @param prefix_len Prefix length, 0..32.
  * @param gateway Next hop, 0 for on-link.
@@ -47,12 +48,13 @@ const Route *RouteAdd(Ipv4Addr dst, uint8_t prefix_len, Ipv4Addr gateway, NetInt
                       uint16_t metric, uint8_t origin);
 
 /**
- * @brief Removes every route to @p dst / @p prefix_len.
+ * @brief Removes every route to @p dst / @p prefix_len installed by @p origin.
  * @param dst Destination network; host bits are masked off.
  * @param prefix_len Prefix length.
+ * @param origin RouteOrigin.
  * @return Number of routes removed.
  */
-size_t RouteDel(Ipv4Addr dst, uint8_t prefix_len);
+size_t RouteDel(Ipv4Addr dst, uint8_t prefix_len, uint8_t origin);
 
 /**
  * @brief Removes every route through @p nif installed by @p origin.
@@ -83,5 +85,28 @@ void RouteDump(void);
  * @param nif Interface; with no address its connected route is just removed.
  */
 void RouteSetConnected(NetInterface *nif);
+
+/**
+ * @brief Reserves a tx slot on the interface the route table picks for @p dst.
+ * @param f Frame to initialise; its next_hop is set from the route.
+ * @param dst Destination address.
+ * @param headroom Bytes to leave in front of the payload.
+ * @return ZUZU_OK, ERR_NOENT with no route, or ERR_BUFFULL when the ring is full.
+ */
+int TxFrameRoute(TxFrame *f, Ipv4Addr dst, uint16_t headroom);
+
+/**
+ * @brief Lowest-metric default route.
+ * @param nif Only consider routes through this interface, or NULL for any.
+ * @return The route, or NULL if there is none.
+ */
+const Route *RouteDefault(const NetInterface *nif);
+
+/**
+ * @brief Gateway of @p nif's default route.
+ * @param nif Interface.
+ * @return The gateway, or 0 if @p nif has no default route.
+ */
+Ipv4Addr RouteGateway(const NetInterface *nif);
 
 #endif

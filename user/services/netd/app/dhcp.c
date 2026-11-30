@@ -29,6 +29,7 @@ typedef struct {
     uint8_t ack_buf[DHCP_ACK_BUFSZ]; /* ACK held while ACD probes offered_ip */
     uint16_t ack_len;                /* bytes valid in ack_buf */
     bool link_down;
+    Ipv4Addr gateway; /* option 3, first router */
 } DhcpClient;
 
 static DhcpClient clients[NETIF_MAX];
@@ -125,7 +126,7 @@ static __attribute__((cold)) int DhcpSendRequest(DhcpClient *c)
  */
 static void DhcpDropLease(NetInterface *nif)
 {
-    nif->ip = nif->netmask = nif->gateway = nif->dns = 0;
+    nif->ip = nif->netmask = nif->dns = 0;
     RouteFlush(nif, ROUTE_DHCP);
     RouteSetConnected(nif);
 }
@@ -252,9 +253,10 @@ static __attribute__((cold)) void DhcpEnterBound(DhcpClient *c, const uint8_t *d
     if (p && optlen == 4)
         memcpy(&c->nif->netmask, p, 4); /* raw */
 
+    c->gateway = 0;
     p = DhcpFindOption(data, len, DHCP_OPT_ROUTER, &optlen);
     if (p && optlen >= 4)
-        memcpy(&c->nif->gateway, p, 4); /* raw, first of the list */
+        memcpy(&c->gateway, p, 4); /* raw, first of the list */
 
     p = DhcpFindOption(data, len, DHCP_OPT_DNS, &optlen);
     if (p && optlen >= 4)
@@ -277,8 +279,8 @@ static __attribute__((cold)) void DhcpEnterBound(DhcpClient *c, const uint8_t *d
 
     RouteSetConnected(c->nif);
     RouteFlush(c->nif, ROUTE_DHCP);
-    if (c->nif->gateway)
-        RouteAdd(0, 0, c->nif->gateway, c->nif, 100, ROUTE_DHCP);
+    if (c->gateway)
+        RouteAdd(0, 0, c->gateway, c->nif, 100, ROUTE_DHCP);
     
     LOG_INFO(LOG_TAG, "bound %u.%u.%u.%u lease %us", IP4(c->nif->ip), c->lease_secs);
 
@@ -409,8 +411,9 @@ void DhcpStop(NetInterface *nif)
     clients[nif->index].enabled = false;
     nif->flags &= ~(uint32_t)NETD_IF_F_DHCP;
     RouteFlush(nif, ROUTE_DHCP);
-    if (nif->ip && nif->gateway)
-        RouteAdd(0, 0, nif->gateway, nif, 0, ROUTE_STATIC);
+    Ipv4Addr gw = clients[nif->index].gateway;
+    if (nif->ip && gw)
+        RouteAdd(0, 0, gw, nif, 0, ROUTE_STATIC);
 }
 
 bool DhcpIsBound(const NetInterface *nif)

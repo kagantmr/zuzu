@@ -6,6 +6,7 @@
 #include "icmp.h"
 #include <convert.h>
 #include "../common/netif.h"
+#include "route.h"
 #include <malloc.h>
 #include <stdio.h>
 #include <string.h>
@@ -122,21 +123,12 @@ int IpSend(TxFrame *f, Ipv4Addr src_ip, Ipv4Addr dst_ip, uint8_t protocol)
     hdr->dst_ip = dst_ip;
     hdr->header_checksum = htons(InetChecksum((uint8_t *)hdr, sizeof(IpHeader)));
 
-    /* Next-hop selection: an on-link destination is resolved (ARPed) directly;
-       anything outside our subnet goes via the default gateway. The L3 dst in
-       the header stays the real destination -- only the L2 target changes.
-       Limited broadcast stays direct. Degenerate one-route case of what becomes
-       a route lookup when multiple interfaces/routes exist. */
     if (f->nif == &netif_lo) {
         MacAddr none = {0};
         return EthSendFrame(f, none, ETH_TYPE_IP);
     }
 
-    Ipv4Addr next_hop = dst_ip;
-    if (dst_ip != BROADCAST_IP && !NetifOnLink(f->nif, dst_ip))
-        next_hop = f->nif->gateway;
-
-    ArpSendFrame(next_hop, ETH_TYPE_IP, f);
+    ArpSendFrame(f->next_hop, ETH_TYPE_IP, f);
     return ZUZU_OK;
 }
 
@@ -148,7 +140,7 @@ int IpTx(uint8_t *payload, uint16_t payload_len, Ipv4Addr src_ip, Ipv4Addr dst_i
     /* Reserve room for the Ethernet + IP headers in front of the payload, then
        copy the caller's payload once into its final position in the slot. */
     TxFrame f;
-    int rc = TxFrameInit(&f, NetifRoute(dst_ip), sizeof(EthHdr) + sizeof(IpHeader));
+    int rc = TxFrameRoute(&f, dst_ip, sizeof(EthHdr) + sizeof(IpHeader));
     if (rc != ZUZU_OK)
         return rc;
 
