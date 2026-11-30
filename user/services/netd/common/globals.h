@@ -13,6 +13,9 @@
 #define BROADCAST_MAC {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF}
 #define BROADCAST_IP 0xFFFFFFFF
 
+#define LOCALHOST_IP 0x7F000001U
+#define LOCALHOST_MASK 0xFF000000U
+
 #define LOG_TAG "netd"
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
