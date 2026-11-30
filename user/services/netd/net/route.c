@@ -1,6 +1,7 @@
 #include "route.h"
 #include <net/nettypes.h>
 #include <string.h>
+#include <util/log.h>
 
 /** @brief Routes sorted by prefix_len descending, then metric ascending. */
 static Route route_table[ROUTE_MAX];
@@ -88,7 +89,7 @@ void RouteFlush(const NetInterface *nif, uint8_t origin)
 
 const Route *RouteAt(size_t i)
 {
-    return i < route_count ? &route_table[i] : NULL;
+    return (i < route_count) ? &route_table[i] : NULL;
 }
 
 const Route *RouteLookup(Ipv4Addr dst)
@@ -102,4 +103,21 @@ const Route *RouteLookup(Ipv4Addr dst)
         return r;
     }
     return NULL;
+}
+
+void RouteDump(void)
+{
+    for (size_t i = 0; i < route_count; i++) {
+        const Route *r = &route_table[i];
+        LOG_INFO(LOG_TAG, "route %u.%u.%u.%u/%u via %u.%u.%u.%u dev %s metric %u origin %u",
+                 IP4(r->dst), (unsigned)r->prefix_len, IP4(r->gateway), r->nif->name,
+                 (unsigned)r->metric, (unsigned)r->origin);
+    }
+}
+
+void RouteSetConnected(NetInterface *nif)
+{
+    RouteFlush(nif, ROUTE_CONNECTED);
+    if (nif->ip)
+        RouteAdd(nif->ip, __builtin_popcount(nif->netmask), 0, nif, 0, ROUTE_CONNECTED);
 }

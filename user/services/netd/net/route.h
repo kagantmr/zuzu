@@ -75,4 +75,13 @@ const Route *RouteAt(size_t i);
  */
 const Route *RouteLookup(Ipv4Addr dst);
 
+/** @brief Logs every route in lookup order. */
+void RouteDump(void);
+
+/**
+ * @brief Replaces @p nif's connected route with the subnet of its current address.
+ * @param nif Interface; with no address its connected route is just removed.
+ */
+void RouteSetConnected(NetInterface *nif);
+
 #endif

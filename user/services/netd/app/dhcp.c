@@ -7,6 +7,7 @@
 #include <stddef.h>
 #include <util/log.h>
 #include "../common/netif.h"
+#include "../net/route.h"
 
 #define DHCP_ACK_BUFSZ 576
 
@@ -116,6 +117,17 @@ static __attribute__((cold)) int DhcpSendRequest(DhcpClient *c)
         c->sent_ms = NetNowMs();
     }
     return rc;
+}
+
+/**
+ * @brief Drops the lease for a network interface
+ * @param[in] nif The network interface to drop the lease for.
+ */
+static void DhcpDropLease(NetInterface *nif)
+{
+    nif->ip = nif->netmask = nif->gateway = nif->dns = 0;
+    RouteFlush(nif, ROUTE_DHCP);
+    RouteSetConnected(nif);
 }
 
 /* REQUEST for an existing lease (RENEWING/REBINDING). Unlike the selecting
@@ -262,6 +274,12 @@ static __attribute__((cold)) void DhcpEnterBound(DhcpClient *c, const uint8_t *d
     c->bound_ms = NetNowMs();
     c->retries = 0;
     c->state = DHCP_BOUND;
+
+    RouteSetConnected(c->nif);
+    RouteFlush(c->nif, ROUTE_DHCP);
+    if (c->nif->gateway)
+        RouteAdd(0, 0, c->nif->gateway, c->nif, 100, ROUTE_DHCP);
+    
     LOG_INFO(LOG_TAG, "bound %u.%u.%u.%u lease %us", IP4(c->nif->ip), c->lease_secs);
 
     if (!c->notified) {
@@ -359,7 +377,7 @@ static __attribute__((cold)) void DhcpRecv(Ipv4Addr src_ip, NetPort src_port, Ne
     } else if ((c->state == DHCP_REQUESTING || renewing) && msgtype == DHCP_NAK) {
         if (renewing)
             LOG_INFO(LOG_TAG, "lease on %u.%u.%u.%u refused, starting over", IP4(c->nif->ip));
-        c->nif->ip = c->nif->netmask = c->nif->gateway = c->nif->dns = 0;
+        DhcpDropLease(c->nif);
         DhcpRestart(c);
     }
 }
@@ -381,7 +399,8 @@ __attribute__((cold)) void DhcpStart(NetInterface *nif)
     c->nif = nif;
     c->enabled = true;
     nif->flags |= NETD_IF_F_DHCP;
-    nif->ip = nif->netmask = nif->gateway = nif->dns = 0;
+    RouteFlush(nif, ROUTE_STATIC);
+    DhcpDropLease(nif);
     DhcpRestart(c);
 }
 
@@ -389,6 +408,9 @@ void DhcpStop(NetInterface *nif)
 {
     clients[nif->index].enabled = false;
     nif->flags &= ~(uint32_t)NETD_IF_F_DHCP;
+    RouteFlush(nif, ROUTE_DHCP);
+    if (nif->ip && nif->gateway)
+        RouteAdd(0, 0, nif->gateway, nif, 0, ROUTE_STATIC);
 }
 
 bool DhcpIsBound(const NetInterface *nif)
@@ -408,7 +430,7 @@ void DhcpLinkUp(NetInterface *nif)
         return;
     c->link_down = false;
     if (!DhcpIsBound(nif) || !DhcpLeaseValid(c)) {
-        nif->ip = nif->netmask = nif->gateway = nif->dns = 0;
+        DhcpDropLease(nif);
         DhcpRestart(c);
         return;
     }
@@ -464,7 +486,7 @@ static void DhcpClientTick(DhcpClient *c)
     case DHCP_REBINDING: {
         uint32_t held = (now - c->bound_ms) / 1000;
         if (held >= c->lease_secs) { /* lease fully expired: drop it */
-            c->nif->ip = c->nif->netmask = c->nif->gateway = c->nif->dns = 0;
+            DhcpDropLease(c->nif);
             DhcpRestart(c);
             return;
         }
@@ -485,7 +507,7 @@ static void DhcpClientTick(DhcpClient *c)
         }
         LOG_INFO(LOG_TAG, "no DHCP reply for %u.%u.%u.%u after link up, starting over",
                  IP4(c->nif->ip));
-        c->nif->ip = c->nif->netmask = c->nif->gateway = c->nif->dns = 0;
+        DhcpDropLease(c->nif);
         DhcpRestart(c);
         return;
     }

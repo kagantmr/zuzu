@@ -6,6 +6,7 @@
 #include <zuzu/service.h>
 #include <zuzu/zuzu.h>
 
+#include "net/route.h"
 #include "common/globals.h"
 #include "common/netrand.h"
 #include "common/timer.h"
@@ -173,6 +174,11 @@ static Err SetAddr(NetInterface *nif, const NetdSetAddr *req)
     nif->ip = req->ip;
     nif->netmask = req->ip ? Ipv4PrefixMask(req->prefix_len) : 0;
     nif->gateway = req->ip ? req->gateway : 0;
+    RouteSetConnected(nif);
+    RouteFlush(nif, ROUTE_STATIC);
+    if (nif->ip && req->gateway) {
+        RouteAdd(0, 0, req->gateway, nif, 0, ROUTE_STATIC);
+    }
     g_config_gen++;
     if (nif->ip) {
         ArpRequest(nif, nif->ip);
@@ -331,6 +337,7 @@ static __attribute__((cold)) void ApplyAttach(const CtlAttach *a)
         }
         nif->ip = s->ip;
         nif->netmask = s->netmask;
+        RouteSetConnected(nif);
         LOG_INFO(LOG_TAG, "%s: static %u.%u.%u.%u mask %u.%u.%u.%u", nif->name, IP4(nif->ip),
                  IP4(nif->netmask));
         return;

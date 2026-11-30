@@ -1,4 +1,5 @@
 #include "netif.h"
+#include "../net/route.h"
 
 NetInterface netifs[NETIF_MAX] = {[0 ... NETIF_MAX - 1].drv.doorbell = -1};
 
@@ -22,8 +23,9 @@ void NetifInit(void)
 {
     for (uint8_t i = 0; i < NETIF_MAX; i++)
         netifs[i].index = i;
-    netif_lo.ip = htonl(0x7F000001u);
-    netif_lo.netmask = htonl(0xFF000000u);
+    netif_lo.ip = htonl(LOCALHOST_IP);
+    netif_lo.netmask = htonl(LOCALHOST_MASK);
+    RouteAdd(htonl(LOCALHOST_IP), 8, 0, &netif_lo, 0, ROUTE_LOOPBACK);
 }
 
 NetInterface *NetifDefault(void)
