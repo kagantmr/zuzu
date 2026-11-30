@@ -2,6 +2,9 @@
  * @file
  * @brief GUI themes: the colours and metrics wm and LVGL programs draw with.
  *
+ * Every theme has the same Windows 98 shape (raised bevels, gradient title bars, square
+ * corners); themes differ in colour.
+ *
  * wm owns the current theme; programs read it with WinGetTheme() and are told about a change by
  * WM_EVT_THEME. Colours are 0xRRGGBB.
  */
@@ -14,27 +17,19 @@ extern "C" {
 #endif
 
 #include <stdint.h>
+#include <types.h>
 
 /** @brief Longest theme name, including the NUL. */
 #define THEME_NAME_MAX 16u
 
-/** @brief Flat frames: a coloured border and a solid title bar. */
-#define THEME_FRAME_FLAT 0u
-/** @brief Raised 3D frames with a horizontal title gradient, as in 1990s desktops. */
-#define THEME_FRAME_BEVEL 1u
-/** @brief Frames filled with a vertical gradient, title bar included. */
-#define THEME_FRAME_GRADIENT 2u
-
 /** @brief One theme. */
 typedef struct {
     char name[THEME_NAME_MAX]; /**< Name, as `theme <name>` takes it. */
-    uint32_t frame;            /**< THEME_FRAME_* style of window frames and buttons. */
     uint32_t dark;             /**< Nonzero for light text on dark backgrounds. */
-    uint32_t radius;           /**< Corner radius of buttons and panels, in pixels. */
     uint32_t border;           /**< Width of a window's frame, in pixels. */
     uint32_t title_h;          /**< Height of a window's title bar, in pixels. */
-    uint32_t desktop_top;      /**< Wallpaper colour at the top of the screen. */
-    uint32_t desktop_bottom;   /**< Wallpaper colour at the bottom of the screen. */
+    uint32_t desktop;          /**< Desktop colour. */
+    uint32_t desktop_text;     /**< Text of desktop icons. */
     uint32_t face;             /**< Window background, buttons and frames. */
     uint32_t surface;          /**< Panels and groups inside a window. */
     uint32_t field;            /**< Text fields, lists and charts. */
@@ -75,6 +70,26 @@ const Theme *ThemeAt(uint32_t index);
  * @return The theme, or NULL if there is none by that name.
  */
 const Theme *ThemeFind(const char *name);
+
+/** @brief File that keeps the chosen theme's name across boots. */
+#define THEME_SETTING_PATH "/settings/theme"
+
+/**
+ * @brief Saves @p name as the theme to use at the next boot.
+ *
+ * @param[in] name Theme name.
+ * @return ZUZU_OK, or an fsd error.
+ */
+Err ThemeSave(const char *name);
+
+/**
+ * @brief Reads the saved theme name.
+ *
+ * @param[out] name Receives the name, NUL-terminated; empty if none is saved.
+ * @param[in]  size Size of @p name.
+ * @return ZUZU_OK, or an fsd error.
+ */
+Err ThemeLoadSaved(char *name, uint32_t size);
 
 #ifdef __cplusplus
 }

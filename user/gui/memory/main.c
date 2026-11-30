@@ -1,4 +1,5 @@
-#include "ui.h"
+#include <zgfx/lv_win.h>
+#include <zgfx/zz_theme.h>
 
 #include <zuzu/syspage.h>
 
@@ -43,7 +44,7 @@ static void Build(lv_obj_t *parent)
     lv_obj_set_flex_flow(top, LV_FLEX_FLOW_ROW);
     lv_obj_set_style_pad_column(top, 12, 0);
 
-    lv_obj_t *gauge = GuiPanel(top, "Physical memory in use");
+    lv_obj_t *gauge = ZzGroup(top, "Physical memory in use");
     lv_obj_set_size(gauge, 260, LV_PCT(100));
     lv_obj_set_flex_align(gauge, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     g_arc = lv_arc_create(gauge);
@@ -55,15 +56,15 @@ static void Build(lv_obj_t *parent)
     lv_obj_set_style_text_font(g_pct, &lv_font_montserrat_28, 0);
     lv_obj_center(g_pct);
 
-    lv_obj_t *facts = GuiPanel(top, "Kernel counters");
+    lv_obj_t *facts = ZzGroup(top, "Kernel counters");
     lv_obj_set_flex_grow(facts, 1);
     lv_obj_set_height(facts, LV_PCT(100));
-    g_total = GuiKeyValue(facts, "Total");
-    g_used = GuiKeyValue(facts, "Used");
-    g_free = GuiKeyValue(facts, "Free");
-    g_lbx = GuiKeyValue(facts, "Objects awaiting reclaim (lbx)");
+    g_total = ZzKeyValue(facts, "Total");
+    g_used = ZzKeyValue(facts, "Used");
+    g_free = ZzKeyValue(facts, "Free");
+    g_lbx = ZzKeyValue(facts, "Objects awaiting reclaim (lbx)");
 
-    lv_obj_t *history = GuiPanel(parent, "Used memory (MB), last 60 seconds");
+    lv_obj_t *history = ZzGroup(parent, "Used memory (MB), last 60 seconds");
     lv_obj_set_width(history, LV_PCT(100));
     lv_obj_set_flex_grow(history, 1);
     g_chart = lv_chart_create(history);
@@ -75,21 +76,22 @@ static void Build(lv_obj_t *parent)
     lv_chart_set_axis_range(g_chart, LV_CHART_AXIS_PRIMARY_Y, 0,
                             (int32_t)(sp->mem_total_kb / 1024U));
     lv_obj_set_style_size(g_chart, 0, 0, LV_PART_INDICATOR);
-    lv_obj_set_style_bg_opa(g_chart, LV_OPA_TRANSP, 0);
-    lv_obj_set_style_border_width(g_chart, 0, 0);
-    g_series = lv_chart_add_series(g_chart, lv_color_hex(GUI_ACCENT), LV_CHART_AXIS_PRIMARY_Y);
+    g_series = lv_chart_add_series(g_chart, ZzColor(ZzTheme()->accent), LV_CHART_AXIS_PRIMARY_Y);
     lv_chart_set_all_values(g_chart, g_series, LV_CHART_POINT_NONE);
 
     Sample(NULL);
     lv_timer_create(Sample, 1000, NULL);
 }
 
+static void Rethemed(void) { lv_chart_set_series_color(g_chart, g_series, ZzColor(ZzTheme()->accent)); }
+
 int main(void)
 {
     WinSpec spec = {.width = 760, .height = 540, .layer = WM_LAYER_NORMAL, .title = "Memory"};
     if (LvWinOpen(&spec) != ZUZU_OK)
         return 1;
-    Build(UiRoot());
+    Build(ZzRoot());
+    LvWinOnTheme(Rethemed);
     LvWinRun();
     return 0;
 }

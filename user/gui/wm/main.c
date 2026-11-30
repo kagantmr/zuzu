@@ -191,10 +191,11 @@ int main(void)
         FbCall(FB_CMD_SWITCH, g_info.vt, -1, NULL, 0, NULL);
     g_need_flip = g_active;
 
+    bool animating = true;
     for (;;) {
-        Duration wait = g_booting ? SPLASH_FRAME_MS : REAP_MS;
+        Duration wait = animating ? SPLASH_FRAME_MS : REAP_MS;
         EventWaitResult w = WaitOnEvent(g_event, wait, WAKE_EVENTS, false);
-        SplashTick(UptimeMs());
+        animating = SplashTick(UptimeMs());
         uint32_t bits = w.status == ZUZU_OK ? w.bits : 0;
         if (bits & (FB_EVT_ACTIVATE | FB_EVT_DEACTIVATE))
             HandleVt(bits);

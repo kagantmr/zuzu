@@ -50,6 +50,30 @@ void WinSignal(int i, uint32_t bits)
         Signal(w->event, bits << w->shift, false);
 }
 
+void WinNotifyEvery(uint32_t bits)
+{
+    for (int i = 0; i < (int)WM_MAX_WINDOWS; i++) {
+        if (g_win[i].used)
+            WinSignal(i, bits);
+    }
+}
+
+static void SetTheme(const Theme *theme)
+{
+    ComposeSetTheme(theme);
+    for (int i = 0; i < (int)WM_MAX_WINDOWS; i++) {
+        Window *w = &g_win[i];
+        if (!w->used || w->layer != WM_LAYER_NORMAL)
+            continue;
+        if (w->surf.y < WM_TITLE_H + WM_BORDER)
+            w->surf.y = WM_TITLE_H + WM_BORDER;
+        if (w->surf.x < WM_BORDER)
+            w->surf.x = WM_BORDER;
+    }
+    WinNotifyEvery(WM_EVT_THEME);
+    LOG_INFO(LOG_TAG, "theme %s", theme->name);
+}
+
 void WinNotifyAll(uint32_t bits)
 {
     for (int i = 0; i < (int)WM_MAX_WINDOWS; i++) {
@@ -241,8 +265,14 @@ static void Place(Window *w, const WmCreate *req)
         w->surf.y = req->y;
         return;
     }
+    int32_t left = 60;
+    for (int i = 0; i < (int)WM_MAX_WINDOWS; i++) {
+        const Window *d = &g_win[i];
+        if (d->used && d->layer == WM_LAYER_DESKTOP && d->surf.x + d->surf.w + 16 > left)
+            left = d->surf.x + d->surf.w + 16;
+    }
     int32_t step = (int32_t)(g_cascade++ % CASCADE_SLOTS) * CASCADE_STEP;
-    int32_t x = 60 + step;
+    int32_t x = left + step;
     int32_t y = WM_TITLE_H + 24 + step;
     if (x + w->surf.w > g_screen_w)
         x = g_screen_w - w->surf.w - WM_BORDER;
@@ -378,6 +408,22 @@ static void ServeWindowCmd(int c, uint32_t cmd, const uint8_t *msg, uint32_t xle
         t.title[WM_TITLE_MAX - 1] = '\0';
         SplashStatus(t.title);
         ReplyStatus(ZUZU_OK);
+        return;
+    }
+    if (cmd == WM_CMD_GET_THEME) {
+        WmTheme t = {.status = ZUZU_OK, .theme = g_theme};
+        memcpy(GetMessageBox(), &t, sizeof(t));
+        Reply(sizeof(t), -1);
+        return;
+    }
+    if (cmd == WM_CMD_SET_THEME) {
+        WmCreate t = {0};
+        memcpy(&t, msg, xlen < sizeof(t) ? xlen : sizeof(t));
+        t.title[WM_TITLE_MAX - 1] = '\0';
+        const Theme *theme = ThemeFind(t.title);
+        if (theme)
+            SetTheme(theme);
+        ReplyStatus(theme ? ZUZU_OK : ERR_NOENT);
         return;
     }
     if (cmd == WM_CMD_BOOT_DONE) {

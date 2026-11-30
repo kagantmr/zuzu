@@ -28,7 +28,8 @@ typedef void (*LvWinWake)(void);
 /**
  * @brief Connects to wm, opens a window and starts LVGL on it.
  *
- * A width of 0 means the screen's width; a negative y counts up from the bottom of the screen.
+ * A width or height of 0 means the screen's width or height; a negative y counts up from the
+ * bottom of the screen.
  *
  * @param[in] spec Size, layer, position and title of the window.
  * @return ZUZU_OK or an error.
@@ -51,9 +52,19 @@ void LvWinOnWake(uint32_t bit, LvWinWake fn);
 void LvWinOnWindows(LvWinWake fn);
 
 /**
+ * @brief Calls @p fn after the program's widgets have switched to a new theme.
+ *
+ * @param[in] fn Function to call, or NULL to stop.
+ */
+void LvWinOnTheme(LvWinWake fn);
+
+/**
  * @brief Runs LVGL until the user closes the window, then closes it.
  */
 void LvWinRun(void);
+
+/** @brief Makes LvWinRun() close the window and return, as if the user had closed it. */
+void LvWinQuit(void);
 
 /** @brief The event the window and LvWinOnWake() bits are signalled on. @return The event. */
 Handle LvWinEvent(void);

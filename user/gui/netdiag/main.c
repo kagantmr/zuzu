@@ -1,4 +1,5 @@
-#include "ui.h"
+#include <zgfx/lv_win.h>
+#include <zgfx/zz_theme.h>
 
 #include <net/nettypes.h>
 #include <net/protocols/netd.h>
@@ -40,6 +41,8 @@ static lv_obj_t *g_gw;
 static lv_obj_t *g_dns;
 static lv_obj_t *g_mac;
 static lv_obj_t *g_rate;
+static lv_obj_t *g_rx_legend;
+static lv_obj_t *g_tx_legend;
 static lv_obj_t *g_chart_title;
 static lv_obj_t *g_chart;
 static lv_chart_series_t *g_rx;
@@ -116,14 +119,14 @@ static void Sample(lv_timer_t *timer)
     NetdNetif n;
     if (GetNetif(&n) != ZUZU_OK) {
         lv_label_set_text(g_link, "netd not reachable");
-        lv_obj_set_style_text_color(g_link, lv_color_hex(GUI_BAD), 0);
+        lv_obj_set_style_text_color(g_link, ZzColor(ZzTheme()->bad), 0);
         return;
     }
     uint64_t now = UptimeMs();
 
     lv_label_set_text(g_name, n.name[0] ? n.name : "-");
     lv_label_set_text(g_link, n.link_up ? "up" : "down");
-    lv_obj_set_style_text_color(g_link, lv_color_hex(n.link_up ? GUI_GOOD : GUI_BAD), 0);
+    lv_obj_set_style_text_color(g_link, ZzColor(n.link_up ? ZzTheme()->good : ZzTheme()->bad), 0);
     SetIp(g_ip, n.ip);
     SetIp(g_mask, n.netmask);
     SetIp(g_gw, n.gateway);
@@ -168,12 +171,20 @@ static void Sample(lv_timer_t *timer)
     g_have_prev = true;
 }
 
-static lv_obj_t *Legend(lv_obj_t *parent, const char *text, uint32_t color)
+static lv_obj_t *Legend(lv_obj_t *parent, const char *text)
 {
     lv_obj_t *label = lv_label_create(parent);
     lv_label_set_text_fmt(label, LV_SYMBOL_MINUS " %s", text);
-    lv_obj_set_style_text_color(label, lv_color_hex(color), 0);
     return label;
+}
+
+static void Rethemed(void)
+{
+    const Theme *t = ZzTheme();
+    lv_obj_set_style_text_color(g_rx_legend, ZzColor(t->good), 0);
+    lv_obj_set_style_text_color(g_tx_legend, ZzColor(t->accent), 0);
+    lv_chart_set_series_color(g_chart, g_rx, ZzColor(t->good));
+    lv_chart_set_series_color(g_chart, g_tx, ZzColor(t->accent));
 }
 
 static void Build(lv_obj_t *parent)
@@ -189,17 +200,17 @@ static void Build(lv_obj_t *parent)
     lv_obj_set_flex_flow(left, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(left, 16, 0);
 
-    lv_obj_t *info = GuiPanel(left, "Interface");
+    lv_obj_t *info = ZzGroup(left, "Interface");
     lv_obj_set_width(info, LV_PCT(100));
-    g_name = GuiKeyValue(info, "Name");
-    g_link = GuiKeyValue(info, "Link");
-    g_ip = GuiKeyValue(info, "Address");
-    g_mask = GuiKeyValue(info, "Netmask");
-    g_gw = GuiKeyValue(info, "Gateway");
-    g_dns = GuiKeyValue(info, "DNS");
-    g_mac = GuiKeyValue(info, "MAC");
+    g_name = ZzKeyValue(info, "Name");
+    g_link = ZzKeyValue(info, "Link");
+    g_ip = ZzKeyValue(info, "Address");
+    g_mask = ZzKeyValue(info, "Netmask");
+    g_gw = ZzKeyValue(info, "Gateway");
+    g_dns = ZzKeyValue(info, "DNS");
+    g_mac = ZzKeyValue(info, "MAC");
 
-    lv_obj_t *counters = GuiPanel(left, "Driver counters");
+    lv_obj_t *counters = ZzGroup(left, "Driver counters");
     lv_obj_set_width(counters, LV_PCT(100));
     lv_obj_set_flex_grow(counters, 1);
     lv_obj_set_scrollable(counters, true);
@@ -208,18 +219,16 @@ static void Build(lv_obj_t *parent)
     lv_table_set_column_width(g_table, 0, 190);
     lv_table_set_column_width(g_table, 1, 100);
     lv_obj_set_style_pad_ver(g_table, 4, LV_PART_ITEMS);
-    lv_obj_set_style_bg_opa(g_table, LV_OPA_TRANSP, 0);
     lv_obj_set_style_bg_opa(g_table, LV_OPA_TRANSP, LV_PART_ITEMS);
-    lv_obj_set_style_text_color(g_table, lv_color_hex(GUI_TEXT), LV_PART_ITEMS);
     lv_obj_set_style_border_width(g_table, 0, 0);
     lv_obj_set_style_border_width(g_table, 0, LV_PART_ITEMS);
 
-    lv_obj_t *traffic = GuiPanel(parent, NULL);
+    lv_obj_t *traffic = ZzGroup(parent, NULL);
     lv_obj_set_height(traffic, LV_PCT(100));
     lv_obj_set_flex_grow(traffic, 1);
     g_chart_title = lv_label_create(traffic);
     lv_label_set_text(g_chart_title, "Packets per second, last 60 seconds");
-    lv_obj_set_style_text_color(g_chart_title, lv_color_hex(GUI_DIM), 0);
+    ZzAddStyle(g_chart_title, ZZ_STYLE_DIM);
     g_rate = lv_label_create(traffic);
     lv_label_set_text(g_rate, "measuring...");
     lv_obj_set_style_text_font(g_rate, &lv_font_montserrat_20, 0);
@@ -229,8 +238,8 @@ static void Build(lv_obj_t *parent)
     lv_obj_set_size(legend, LV_PCT(100), LV_SIZE_CONTENT);
     lv_obj_set_flex_flow(legend, LV_FLEX_FLOW_ROW);
     lv_obj_set_style_pad_column(legend, 24, 0);
-    Legend(legend, "received", GUI_GOOD);
-    Legend(legend, "sent", GUI_ACCENT);
+    g_rx_legend = Legend(legend, "received");
+    g_tx_legend = Legend(legend, "sent");
 
     g_chart = lv_chart_create(traffic);
     lv_obj_set_width(g_chart, LV_PCT(100));
@@ -240,10 +249,9 @@ static void Build(lv_obj_t *parent)
     lv_chart_set_update_mode(g_chart, LV_CHART_UPDATE_MODE_SHIFT);
     lv_chart_set_axis_range(g_chart, LV_CHART_AXIS_PRIMARY_Y, 0, CHART_MIN_MAX);
     lv_obj_set_style_size(g_chart, 0, 0, LV_PART_INDICATOR);
-    lv_obj_set_style_bg_opa(g_chart, LV_OPA_TRANSP, 0);
-    lv_obj_set_style_border_width(g_chart, 0, 0);
-    g_rx = lv_chart_add_series(g_chart, lv_color_hex(GUI_GOOD), LV_CHART_AXIS_PRIMARY_Y);
-    g_tx = lv_chart_add_series(g_chart, lv_color_hex(GUI_ACCENT), LV_CHART_AXIS_PRIMARY_Y);
+    g_rx = lv_chart_add_series(g_chart, ZzColor(ZzTheme()->good), LV_CHART_AXIS_PRIMARY_Y);
+    g_tx = lv_chart_add_series(g_chart, ZzColor(ZzTheme()->accent), LV_CHART_AXIS_PRIMARY_Y);
+    Rethemed();
     lv_chart_set_all_values(g_chart, g_rx, LV_CHART_POINT_NONE);
     lv_chart_set_all_values(g_chart, g_tx, LV_CHART_POINT_NONE);
 
@@ -256,7 +264,8 @@ int main(void)
     WinSpec spec = {.width = 900, .height = 620, .layer = WM_LAYER_NORMAL, .title = "Netdiag"};
     if (LvWinOpen(&spec) != ZUZU_OK)
         return 1;
-    Build(UiRoot());
+    Build(ZzRoot());
+    LvWinOnTheme(Rethemed);
     LvWinRun();
     return 0;
 }

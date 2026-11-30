@@ -19,6 +19,7 @@ bin/lan9118drv|none:prio=5,maxprio=5
 bin/netd|none:prio=4,maxprio=4|/svc/netd
 bin/wm|none:late,prio=1,maxprio=1|/svc/wm
 bin/panel|none:late,prio=1,maxprio=1
+bin/desktop|none:late,prio=1,maxprio=1
 bin/zzsh|none:late,respawn
 bin/zzsh /system/startup|none:late
 bin/logsave|none:late

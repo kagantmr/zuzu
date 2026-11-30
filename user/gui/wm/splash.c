@@ -8,79 +8,97 @@
 #define LOG_TAG "wm"
 #include <util/log.h>
 
-#define FADE_MS 900U
-#define WAVE_MS 1500U
+#define FADE_IN_MS 900U
+#define FADE_OUT_MS 600U
+#define DESKTOP_FADE_MS 500U
 #define GIVE_UP_MS 30000U
 #define PANEL_WAIT_MS 3000U
-#define DOTS 5
-#define DOT_D 12
-#define DOT_GAP 14
-#define DOT_SUB 4
-#define LOGO_LIFT 70
-#define DOTS_BELOW 56
-#define STATUS_BELOW 40
+#define LOGO_LIFT 90
+#define WORD_SCALE 3
+#define WORD_BELOW 28
+#define STATUS_BELOW 32
+#define BAR_BELOW 18
+#define BAR_W 240
+#define BAR_H 18
+#define CHUNK_W 10
+#define CHUNK_GAP 2
+#define CHUNKS 5
+#define SWEEP_MS 1600U
 #define COL_BG 0x000000U
-#define COL_DOT_DIM 0x123047U
-#define COL_DOT_LIT 0x4fc3f7U
 #define COL_STATUS 0x8b98a5U
 
 bool g_booting = true;
 
-static uint8_t g_dot[DOT_D * DOT_D];
 static uint64_t g_start;
 static uint64_t g_now;
-static char g_status[WM_TITLE_MAX] = "Starting zuzu";
-static uint32_t g_logo_opacity;
 static uint64_t g_finish_at;
+static uint64_t g_fade_out_at;
+static uint64_t g_desktop_at;
+static uint32_t g_fade;
+static int32_t g_sweep;
+static char g_status[WM_TITLE_MAX] = "Starting zuzuOS";
 
 static Rect LogoRect(void)
 {
     return (Rect){(g_screen_w - LOGO_W) / 2, (g_screen_h - LOGO_H) / 2 - LOGO_LIFT, LOGO_W, LOGO_H};
 }
 
-static Rect DotsRect(void)
+static Rect WordRect(void)
 {
     Rect logo = LogoRect();
-    int32_t w = (DOTS * DOT_D) + ((DOTS - 1) * DOT_GAP);
-    return (Rect){(g_screen_w - w) / 2, logo.y + logo.h + DOTS_BELOW, w, DOT_D};
+    int32_t w = 6 * FONT_GLYPH_W * WORD_SCALE;
+    return (Rect){(g_screen_w - w) / 2, logo.y + logo.h + WORD_BELOW, w, FONT_GLYPH_H * WORD_SCALE};
 }
 
 static Rect StatusRect(void)
 {
-    Rect dots = DotsRect();
-    return (Rect){0, dots.y + dots.h + STATUS_BELOW, g_screen_w, FONT_GLYPH_H};
+    Rect word = WordRect();
+    return (Rect){0, word.y + word.h + STATUS_BELOW, g_screen_w, FONT_GLYPH_H};
 }
 
-static void MakeDot(void)
+static Rect BarRect(void)
 {
-    int32_t r2 = (DOT_D * DOT_SUB / 2) * (DOT_D * DOT_SUB / 2);
-    int32_t c = DOT_D * DOT_SUB / 2;
-    for (int32_t y = 0; y < DOT_D; y++) {
-        for (int32_t x = 0; x < DOT_D; x++) {
-            uint32_t hits = 0;
-            for (int32_t sy = 0; sy < DOT_SUB; sy++) {
-                for (int32_t sx = 0; sx < DOT_SUB; sx++) {
-                    int32_t dx = (x * DOT_SUB) + sx - c;
-                    int32_t dy = (y * DOT_SUB) + sy - c;
-                    if ((dx * dx) + (dy * dy) < r2)
-                        hits++;
-                }
+    Rect status = StatusRect();
+    return (Rect){(g_screen_w - BAR_W) / 2, status.y + status.h + BAR_BELOW, BAR_W, BAR_H};
+}
+
+static uint16_t Faded(uint32_t rgb) { return Lerp565(COL_BG, rgb, (int32_t)g_fade, 255); }
+
+static void BigText(Rect clip, int32_t x, int32_t y, const char *s, uint32_t rgb)
+{
+    uint16_t c = Faded(rgb);
+    for (; *s; s++, x += FONT_GLYPH_W * WORD_SCALE) {
+        const uint16_t *glyph = FONT12X16[(uint8_t)*s - FONT_FIRST_CHAR];
+        for (int32_t gy = 0; gy < FONT_GLYPH_H; gy++) {
+            for (int32_t gx = 0; gx < FONT_GLYPH_W; gx++) {
+                if ((glyph[gy] >> (FONT_GLYPH_W - 1 - gx)) & 1U)
+                    Fill(clip,
+                         (Rect){x + (gx * WORD_SCALE), y + (gy * WORD_SCALE), WORD_SCALE,
+                                WORD_SCALE},
+                         c);
             }
-            g_dot[(y * DOT_D) + x] = (uint8_t)(hits * 255U / (DOT_SUB * DOT_SUB));
         }
     }
 }
 
-static uint32_t DotLevel(int i)
+static void PaintBar(Rect clip)
 {
-    uint32_t t = (uint32_t)((g_now - g_start) % WAVE_MS);
-    int32_t centre = (int32_t)(t * (DOTS + 4) / WAVE_MS) - 2;
-    int32_t frac = (int32_t)((t * (DOTS + 4) * 256U / WAVE_MS) % 256U);
-    int32_t pos = (centre * 256) + frac;
-    int32_t d = (i * 256) - pos;
-    if (d < 0)
-        d = -d;
-    return d >= 512 ? 0U : (uint32_t)(255 - (d * 255 / 512));
+    Rect bar = BarRect();
+    uint16_t shadow = Faded(g_theme.shadow);
+    uint16_t light = Faded(g_theme.light);
+    Fill(clip, (Rect){bar.x, bar.y, bar.w - 1, 1}, shadow);
+    Fill(clip, (Rect){bar.x, bar.y, 1, bar.h - 1}, shadow);
+    Fill(clip, (Rect){bar.x, bar.y + bar.h - 1, bar.w, 1}, light);
+    Fill(clip, (Rect){bar.x + bar.w - 1, bar.y, 1, bar.h}, light);
+
+    Rect inner = {bar.x + 2, bar.y + 2, bar.w - 4, bar.h - 4};
+    Rect lane = RectIntersect(clip, inner);
+    uint16_t chunk = Faded(g_theme.accent);
+    int32_t pitch = CHUNK_W + CHUNK_GAP;
+    for (int i = 0; i < CHUNKS; i++) {
+        Rect c = {inner.x + g_sweep + (i * pitch), inner.y, CHUNK_W, inner.h};
+        Fill(lane, c, chunk);
+    }
 }
 
 static bool PanelShown(void)
@@ -90,6 +108,20 @@ static bool PanelShown(void)
             return true;
     }
     return false;
+}
+
+static void DamageContent(void)
+{
+    Damage(LogoRect());
+    Damage(WordRect());
+    Damage(StatusRect());
+    Damage(BarRect());
+}
+
+static void FadeOut(void)
+{
+    if (!g_fade_out_at)
+        g_fade_out_at = g_now ? g_now : 1;
 }
 
 void SplashFinish(void)
@@ -102,31 +134,54 @@ void SplashStart(uint64_t now)
 {
     g_start = now;
     g_now = now;
-    MakeDot();
     DamageAll();
 }
 
 bool SplashTick(uint64_t now)
 {
-    if (!g_booting)
-        return false;
+    if (!g_booting) {
+        if (!g_desktop_at)
+            return false;
+        uint64_t in = now - g_desktop_at;
+        if (in >= DESKTOP_FADE_MS) {
+            g_desktop_at = 0;
+            ComposeSetBrightness(255U);
+            return false;
+        }
+        ComposeSetBrightness((uint32_t)(in * 255U / DESKTOP_FADE_MS));
+        return true;
+    }
     g_now = now;
-    if (g_finish_at && (PanelShown() || now - g_finish_at >= PANEL_WAIT_MS)) {
-        SplashEnd();
-        return false;
+    if (!g_fade_out_at) {
+        if (g_finish_at && (PanelShown() || now - g_finish_at >= PANEL_WAIT_MS)) {
+            FadeOut();
+        } else if (now - g_start >= GIVE_UP_MS) {
+            LOG_WARN(LOG_TAG, "boot never finished, showing the desktop");
+            FadeOut();
+        }
     }
-    if (now - g_start >= GIVE_UP_MS) {
-        LOG_WARN(LOG_TAG, "boot never finished, showing the desktop");
-        SplashEnd();
-        return false;
+
+    uint32_t fade = now - g_start >= FADE_IN_MS ? 255U
+                                                : (uint32_t)((now - g_start) * 255U / FADE_IN_MS);
+    if (g_fade_out_at) {
+        uint64_t gone = now - g_fade_out_at;
+        if (gone >= FADE_OUT_MS) {
+            SplashEnd();
+            return false;
+        }
+        uint32_t out = 255U - (uint32_t)(gone * 255U / FADE_OUT_MS);
+        fade = out < fade ? out : fade;
     }
-    uint32_t opacity =
-        now - g_start >= FADE_MS ? 255U : (uint32_t)((now - g_start) * 255U / FADE_MS);
-    if (opacity != g_logo_opacity) {
-        g_logo_opacity = opacity;
-        Damage(LogoRect());
+    if (fade != g_fade) {
+        g_fade = fade;
+        DamageContent();
     }
-    Damage(DotsRect());
+
+    int32_t pitch = CHUNK_W + CHUNK_GAP;
+    int32_t travel = (BAR_W - 4) + (CHUNKS * pitch);
+    g_sweep = (int32_t)(((now - g_start) % SWEEP_MS) * (uint64_t)travel / SWEEP_MS) -
+              (CHUNKS * pitch);
+    Damage(BarRect());
     return true;
 }
 
@@ -134,20 +189,17 @@ void SplashPaint(Rect clip)
 {
     Fill(clip, clip, Lerp565(COL_BG, COL_BG, 0, 1));
     Rect logo = LogoRect();
-    Blend(clip, logo.x, logo.y, k_logo, LOGO_W, LOGO_H, 0xFFFFFFU, g_logo_opacity);
+    Blend(clip, logo.x, logo.y, k_logo, LOGO_W, LOGO_H, 0xFFFFFFU, g_fade);
 
-    Rect dots = DotsRect();
-    for (int i = 0; i < DOTS; i++) {
-        uint32_t level = DotLevel(i);
-        uint16_t c565 = Lerp565(COL_DOT_DIM, COL_DOT_LIT, (int32_t)level, 255);
-        uint32_t rgb = ((uint32_t)((c565 >> 11) & 0x1FU) << 19) |
-                       ((uint32_t)((c565 >> 5) & 0x3FU) << 10) | ((uint32_t)(c565 & 0x1FU) << 3);
-        Blend(clip, dots.x + (i * (DOT_D + DOT_GAP)), dots.y, g_dot, DOT_D, DOT_D, rgb, 255U);
-    }
+    Rect word = WordRect();
+    BigText(clip, word.x, word.y, "zuzu", 0xFFFFFFU);
+    BigText(clip, word.x + (4 * FONT_GLYPH_W * WORD_SCALE), word.y, "OS", g_theme.accent);
 
     Rect status = StatusRect();
     int32_t w = (int32_t)strlen(g_status) * FONT_GLYPH_W;
-    Text(clip, (g_screen_w - w) / 2, status.y, g_status, w, Lerp565(COL_STATUS, COL_STATUS, 0, 1));
+    Text(clip, (g_screen_w - w) / 2, status.y, g_status, w, Faded(COL_STATUS));
+
+    PaintBar(clip);
 }
 
 void SplashStatus(const char *text)
@@ -163,6 +215,8 @@ void SplashEnd(void)
     if (!g_booting)
         return;
     g_booting = false;
+    g_desktop_at = g_now ? g_now : 1;
+    ComposeSetBrightness(0);
     LOG_INFO(LOG_TAG, "boot done after %u ms", (unsigned)(g_now - g_start));
     DamageAll();
 }

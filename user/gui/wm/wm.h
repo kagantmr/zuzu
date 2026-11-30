@@ -6,10 +6,11 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <types.h>
+#include <zgfx/theme.h>
 
 #define WM_MAX_CLIENTS 16
-#define WM_TITLE_H 28
-#define WM_BORDER 1
+#define WM_TITLE_H ((int32_t)g_theme.title_h)
+#define WM_BORDER ((int32_t)g_theme.border)
 
 #define RGB565(r, g, b) ((uint16_t)((((r) & 0xF8U) << 8) | (((g) & 0xFCU) << 3) | ((b) >> 3)))
 
@@ -42,6 +43,7 @@ typedef struct {
     bool frame_due;
 } Window;
 
+extern Theme g_theme;
 extern Window g_win[WM_MAX_WINDOWS];
 extern int g_stack[WM_MAX_WINDOWS];
 extern int g_nstack;
@@ -61,6 +63,9 @@ Rect WinMinButton(const Window *w);
 bool WinVisible(const Window *w);
 
 void ComposeInit(uint16_t *fb, uint32_t stride_px);
+void ComposeSetTheme(const Theme *theme);
+uint16_t Rgb565(uint32_t rgb);
+void Bevel(Rect clip, Rect r, bool sunken);
 void Damage(Rect r);
 void Blend(Rect clip, int32_t x, int32_t y, const uint8_t *mask, int32_t w, int32_t h,
            uint32_t rgb, uint32_t opacity);
@@ -74,6 +79,7 @@ void CursorMove(int32_t x, int32_t y, bool to_screen);
 
 void WinSignal(int i, uint32_t bits);
 void WinNotifyAll(uint32_t bits);
+void WinNotifyEvery(uint32_t bits);
 void WinRaise(int i);
 void WinFocus(int i);
 void WinFocusTopmost(void);
@@ -82,6 +88,7 @@ void WinDestroy(int i);
 int WinAt(int32_t x, int32_t y);
 
 extern bool g_booting;
+void ComposeSetBrightness(uint32_t level);
 void SplashStart(uint64_t now);
 bool SplashTick(uint64_t now);
 void SplashPaint(Rect clip);

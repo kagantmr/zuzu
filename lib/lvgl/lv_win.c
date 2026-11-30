@@ -10,6 +10,7 @@
 #include <dev/keymap.h>
 #include <string.h>
 #include <zgfx/lv_win.h>
+#include <zgfx/zz_theme.h>
 #include <zuzu/uptime.h>
 #include <zuzu/zuzu.h>
 
@@ -24,6 +25,7 @@ static Win g_win;
 static Handle g_event = -1;
 static LvWinWake g_wake[32];
 static LvWinWake g_on_windows;
+static LvWinWake g_on_theme;
 static lv_area_t g_damage;
 static bool g_has_damage;
 
@@ -177,6 +179,8 @@ Err LvWinOpen(const WinSpec *spec)
     WinSpec s = *spec;
     if (s.width == 0)
         s.width = g_conn.screen_w;
+    if (s.height == 0)
+        s.height = g_conn.screen_h;
     if (s.y < 0)
         s.y += (int32_t)g_conn.screen_h;
     rc = WinCreate(&g_conn, &s, g_event, 0, &g_win);
@@ -204,9 +208,9 @@ Err LvWinOpen(const WinSpec *spec)
     lv_indev_set_read_cb(keypad, KeypadRead);
     lv_indev_set_group(keypad, group);
 
-    lv_theme_t *theme = lv_theme_default_init(disp, lv_color_hex(0x2196f3), lv_color_hex(0xf85149),
-                                              true, LV_FONT_DEFAULT);
-    lv_display_set_theme(disp, theme);
+    Theme theme = *ThemeAt(0);
+    WinGetTheme(&g_conn, &theme);
+    ZzThemeInit(disp, &theme);
     return ZUZU_OK;
 }
 
@@ -218,6 +222,19 @@ void LvWinOnWake(uint32_t bit, LvWinWake fn)
 
 void LvWinOnWindows(LvWinWake fn) { g_on_windows = fn; }
 
+void LvWinOnTheme(LvWinWake fn) { g_on_theme = fn; }
+
+static void ThemeChanged(void)
+{
+    Theme theme;
+    if (WinGetTheme(&g_conn, &theme) != ZUZU_OK)
+        return;
+    ZzThemeSet(&theme);
+    if (g_on_theme)
+        g_on_theme();
+    lv_obj_invalidate(lv_screen_active());
+}
+
 void LvWinRun(void)
 {
     for (;;) {
@@ -228,6 +245,8 @@ void LvWinRun(void)
             continue;
         if (w.bits & WM_EVT_CLOSE)
             break;
+        if (w.bits & WM_EVT_THEME)
+            ThemeChanged();
         if ((w.bits & WM_EVT_WINDOWS) && g_on_windows)
             g_on_windows();
         for (uint32_t bit = LVWIN_FIRST_USER_BIT; bit < 32U; bit++) {
@@ -237,6 +256,8 @@ void LvWinRun(void)
     }
     WinClose(&g_win);
 }
+
+void LvWinQuit(void) { Signal(g_event, WM_EVT_CLOSE, false); }
 
 Handle LvWinEvent(void) { return g_event; }
 
