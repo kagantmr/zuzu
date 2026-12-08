@@ -31,7 +31,9 @@ jobs:
         with:
           target: ${{ matrix.target }}
       - name: Build
-        run: make ARCH=${{ matrix.arch }} BOARD=${{ matrix.board }} -j"$(nproc)"
+        run: |
+          cmake --preset ${{ matrix.arch }}-${{ matrix.board }}
+          cmake --build --preset ${{ matrix.arch }}-${{ matrix.board }}
 
   checks:
     runs-on: ubuntu-24.04
@@ -45,12 +47,14 @@ jobs:
           v=${DOXYGEN_VERSION//./_}
           curl -sSL "https://github.com/doxygen/doxygen/releases/download/Release_${v}/doxygen-${DOXYGEN_VERSION}.linux.bin.tar.gz" | tar -xz -C /opt
           echo "/opt/doxygen-${DOXYGEN_VERSION}/bin" >> "$GITHUB_PATH"
+      - name: Configure
+        run: cmake --preset arm-vexpress-a15
       - name: HAL leak check
-        run: make hal-check
+        run: cmake --build --preset arm-vexpress-a15 --target hal-check
       - name: Kernel/user separation check
-        run: make BOARD=vexpress-a15 sep-check
+        run: cmake --build --preset arm-vexpress-a15 --target sep-check
       - name: Strict docs (docs/doc-scope)
-        run: make BOARD=vexpress-a15 doc-check
+        run: cmake --build --preset arm-vexpress-a15 --target doc-check
 
   smoke:
     runs-on: ubuntu-24.04
@@ -60,6 +64,8 @@ jobs:
       - name: Install QEMU
         run: sudo apt-get update && sudo apt-get install -y qemu-system-arm
       - name: Build kernel and tests/init initrd
-        run: make BOARD=vexpress-a15 -j"$(nproc)" all img
+        run: |
+          cmake --preset arm-vexpress-a15 -DZUZU_SMOKE_TIMEOUT=120
+          cmake --build --preset arm-vexpress-a15
       - name: Boot tests/init
-        run: make BOARD=vexpress-a15 smoke SMOKE_TIMEOUT=120
+        run: cmake --build --preset arm-vexpress-a15 --target smoke

@@ -11,7 +11,7 @@ on:
       - "docs/groups.dox"
       - "docs/doc-publish"
       - "scripts/gen_docs.py"
-      - "Makefile"
+      - "scripts/docs_site.sh"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 
@@ -44,7 +44,7 @@ jobs:
           path: site
 
       - name: Generate pages
-        run: make docs-site DOCS_OUT=site
+        run: sh scripts/docs_site.sh site
 
       - name: Commit and push
         working-directory: site
