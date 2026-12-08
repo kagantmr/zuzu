@@ -1,0 +1,23 @@
+name: qemu
+description: QEMU for booting the kernel. Ubuntu's own covers arm; raspi4b needs QEMU 9+, taken from Homebrew.
+
+inputs:
+  arch:
+    description: arm or aarch64
+    default: arm
+
+runs:
+  using: composite
+  steps:
+    - name: Install QEMU (apt)
+      if: inputs.arch == 'arm'
+      shell: bash
+      run: sudo apt-get update && sudo apt-get install -y qemu-system-arm
+    - name: Install QEMU (Homebrew)
+      if: inputs.arch == 'aarch64'
+      shell: bash
+      run: |
+        eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+        brew install --quiet qemu
+        sudo ln -sf "$(brew --prefix)/bin/qemu-system-aarch64" /usr/local/bin/qemu-system-aarch64
+        qemu-system-aarch64 --version | head -1
