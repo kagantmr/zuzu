@@ -1,0 +1,36 @@
+# Makefile.init - tests/init, the minimal root service the kernel smoke test boots.
+#
+# Userland lives in zuzuOS. This builds one program against the ABI headers only,
+# so the kernel can be booted and checked without it.
+
+INIT_DIR      = tests/init
+INIT_SRCS     = $(INIT_DIR)/init.c
+INIT_LD       = $(INIT_DIR)/init.ld
+INIT_OBJS     = $(patsubst %.c,$(O)/%.o,$(INIT_SRCS))
+INIT_ELF      = $(O)/tests/init/init.elf
+INIT_ZXF      = $(O)/tests/init/init.zxf
+BOOT_MANIFEST = $(INIT_DIR)/boot.manifest
+BOOT_PROGS    = init
+
+USER_CFLAGS  = -ffreestanding -nostdlib -O2 -Wall -Wextra -Werror -Wshadow \
+               $(CPUFLAGS) $(ARCH_USER_FP) $(ABI_INCLUDES) -MMD -MP -g
+USER_LDFLAGS = -nostdlib -Wl,-T,$(INIT_LD)
+
+$(O)/tests/%.o: tests/%.c $(FLAGS_STAMP)
+	@mkdir -p $(dir $@)
+	@echo "  CC      $<"
+	@$(USER_CC) $(USER_CFLAGS) -c $< -o $@
+	@$(call record-cmd,$(USER_CC) $(USER_CFLAGS) -c $< -o $@)
+
+$(INIT_ELF): $(INIT_OBJS) $(INIT_LD)
+	@mkdir -p $(dir $@)
+	@echo "  LD      $@"
+	@$(USER_LD) $(USER_LDFLAGS) $(INIT_OBJS) -o $@
+
+$(INIT_ZXF): $(INIT_ELF) scripts/elf2zxf.py
+	$(call check-tool,python3,install Python 3.)
+	@echo "  ZXF     $@"
+	@$(USER_OBJCOPY) --strip-debug $< $@.stripped
+	@python3 scripts/elf2zxf.py $@.stripped -o $@ > /dev/null
+
+USER_DEPS = $(INIT_OBJS:.o=.d)

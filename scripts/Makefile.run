@@ -47,15 +47,8 @@ endef
 # protocol registers to raw images, not ELFs), a board-specific override
 # only if one is ever actually needed.
 QEMU_KERNEL  = $(if $(QEMU_KERNEL_$(BOARD)),$(QEMU_KERNEL_$(BOARD)),$(IMG))
-# SD card drive; skipped for boards with no matching disk interface (e.g.
-# virt has no SD/MMC controller QEMU exposes as if=sd here).
-ifeq ($(QEMU_NO_DRIVE_$(BOARD)),y)
+# No SD card: tests/init needs none, and the card is zuzuOS's.
 QEMU_DRIVE =
-else ifneq ($(QEMU_DRIVE_$(BOARD)),)
-QEMU_DRIVE = $(QEMU_DRIVE_$(BOARD))
-else
-QEMU_DRIVE = -drive file=$(SD_IMG),if=sd,format=raw
-endif
 
 # Flags shared by every direct-boot run/debug variant; each target adds
 # -kernel + extras. -initrd is what actually gets the kernel an initrd on
@@ -72,25 +65,21 @@ run-bridged: run-direct-bridged
 run-pcap:    run-direct-pcap
 debug:       debug-direct
 
-# Boot under QEMU and check it came up. Boards with SMOKE_FULL_<board>=y run
-# zztest off the SD card; the rest only have to reach the shell prompt. Boards
-# with SMOKE_NONE_<board>=y can't be emulated at all and are build-only.
+# Boot under QEMU and wait for tests/init's marker. Boards with SMOKE_NONE_<board>=y
+# can't be emulated at all and are build-only.
 .PHONY: smoke
-SMOKE_TIMEOUT ?= 90
-SMOKE_MODE = $(if $(filter y,$(SMOKE_FULL_$(BOARD))),,--prompt-only)
-SMOKE_DEPS = $(QEMU_KERNEL) $(DTB_FILE) $(INITRD) \
-             $(if $(filter y,$(SMOKE_FULL_$(BOARD))),$(SD_IMG))
+SMOKE_TIMEOUT ?= 60
+SMOKE_MARKER  ?= zuzu init: up
 
 ifeq ($(SMOKE_NONE_$(BOARD)),y)
-# Can't be emulated, so the gate is that it builds and stages a boot partition.
 smoke: $(QEMU_KERNEL) $(if $(BOOT_FILES_$(BOARD)),bootfs)
 	@echo "  SMOKE   $(BOARD) build-only: $(SMOKE_NONE_REASON_$(BOARD))"
 else
-smoke: $(SMOKE_DEPS)
+smoke: $(QEMU_KERNEL) $(DTB_FILE) $(INITRD)
 	$(call check-tool,python3,install Python 3.)
-	@echo "  SMOKE   $(BOARD) $(if $(SMOKE_MODE),(prompt only),(zztest))"
-	@python3 scripts/smoke.py $(SMOKE_MODE) --timeout $(SMOKE_TIMEOUT) -- \
-	    $(QEMU_BIN) $(QEMU_ARGS) -no-reboot -kernel $(QEMU_KERNEL) $(QEMU_NET)
+	@echo "  SMOKE   $(BOARD) (tests/init)"
+	@python3 scripts/smoke.py --expect '$(SMOKE_MARKER)' --timeout $(SMOKE_TIMEOUT) -- \
+	    $(QEMU_BIN) $(QEMU_ARGS) -no-reboot -kernel $(QEMU_KERNEL)
 endif
 
 # Every board, one after another. Board switches force a full rebuild today
@@ -156,6 +145,7 @@ UBOOT_INITRD_IMG  ?= $(O)/initrd.uImage
 UBOOT_BOOT_CMD    ?= scripts/uboot-vexpress.cmd
 UBOOT_BOOT_SCR    ?= $(O)/boot.scr
 UBOOT_SD_IMG      ?= $(O)/sd-uboot.img
+UBOOT_STAGE_DIR   ?= $(O)/uboot-stage
 # Must match arch/arm/vexpress-a15/linker.ld's BOOT_PA — that's where the
 # kernel is linked to actually run from, and bootm copies the uImage
 # payload there from wherever `load` staged it (scripts/uboot-vexpress.cmd).
@@ -231,16 +221,17 @@ $(UBOOT_BOOT_SCR): $(UBOOT_BOOT_CMD)
 
 uimage: $(UBOOT_IMG) $(UBOOT_INITRD_IMG) $(UBOOT_BOOT_SCR)
 
-uboot-stage: sdimg-stage uimage $(DTB_FILE)
-	@mkdir -p $(SD_STAGE_DIR)/boot
-	@cp $(UBOOT_IMG) $(SD_STAGE_DIR)/boot/zuzu.uImage
-	@cp $(UBOOT_INITRD_IMG) $(SD_STAGE_DIR)/boot/initrd.uImage
-	@cp $(UBOOT_BOOT_SCR) $(SD_STAGE_DIR)/boot/boot.scr
-	@cp $(DTB_FILE) $(SD_STAGE_DIR)/boot/vexpress-v2p-ca15-tc1.dtb
-	@echo "  STAGE   $(SD_STAGE_DIR)/boot/{zuzu.uImage,initrd.uImage,boot.scr,vexpress-v2p-ca15-tc1.dtb}"
+uboot-stage: uimage $(DTB_FILE)
+	@rm -rf $(UBOOT_STAGE_DIR)
+	@mkdir -p $(UBOOT_STAGE_DIR)/boot
+	@cp $(UBOOT_IMG) $(UBOOT_STAGE_DIR)/boot/zuzu.uImage
+	@cp $(UBOOT_INITRD_IMG) $(UBOOT_STAGE_DIR)/boot/initrd.uImage
+	@cp $(UBOOT_BOOT_SCR) $(UBOOT_STAGE_DIR)/boot/boot.scr
+	@cp $(DTB_FILE) $(UBOOT_STAGE_DIR)/boot/vexpress-v2p-ca15-tc1.dtb
+	@echo "  STAGE   $(UBOOT_STAGE_DIR)/boot/{zuzu.uImage,initrd.uImage,boot.scr,vexpress-v2p-ca15-tc1.dtb}"
 
 $(UBOOT_SD_IMG): uboot-stage
-	$(call MAKE_FAT_IMAGE,$(UBOOT_SD_IMG),$(SD_STAGE_DIR))
+	$(call MAKE_FAT_IMAGE,$(UBOOT_SD_IMG),$(UBOOT_STAGE_DIR))
 
 sdimg-uboot: $(UBOOT_SD_IMG)
 

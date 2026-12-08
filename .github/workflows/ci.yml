@@ -57,11 +57,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/arm-toolchain
-      - name: Install QEMU and FAT tools
-        run: sudo apt-get update && sudo apt-get install -y qemu-system-arm mtools dosfstools
-      - name: Build kernel, initrd and SD card
-        run: |
-          make BOARD=vexpress-a15 CONSOLE=serial -j"$(nproc)"
-          make BOARD=vexpress-a15 CONSOLE=serial build/arm-vexpress-a15/zuzu.img sdimg
-      - name: Boot and run zztest
-        run: make BOARD=vexpress-a15 CONSOLE=serial smoke SMOKE_TIMEOUT=300
+      - name: Install QEMU
+        run: sudo apt-get update && sudo apt-get install -y qemu-system-arm
+      - name: Build kernel and tests/init initrd
+        run: make BOARD=vexpress-a15 -j"$(nproc)" all img
+      - name: Boot tests/init
+        run: make BOARD=vexpress-a15 smoke SMOKE_TIMEOUT=120

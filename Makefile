@@ -1,14 +1,14 @@
 # zuzu - top-level build.
 #
-#   make                     kernel + all user programs
+#   make                     kernel + tests/init initrd
 #   make BOARD=virt run      boot under QEMU
 #   make smoke / smoke-all   boot and check it came up
 #   make -s print-BOARDS     list boards
 #
 # Layout:
 #   scripts/Makefile.lib     host environment, build helpers, compile_commands
-#   scripts/Makefile.user    user programs (tier-1 zcrt, tier-2 newlib)
-#   scripts/Makefile.image   dtb, raw image, initrd, SD card
+#   scripts/Makefile.init    tests/init, the smoke-test root service
+#   scripts/Makefile.image   dtb, raw image, initrd, boot partition
 #   scripts/Makefile.run     QEMU, smoke, U-Boot
 #   arch/$(ARCH)/arch.mk     toolchain prefix, board list
 #   bsp/$(ARCH)/$(BOARD)/          per-board package (board.mk, defconfig, linker)
@@ -25,9 +25,8 @@ BOARD ?= vexpress-a15
 
 # EXT points at an out-of-tree project (e.g. a product repo that carries zuzu
 # as a submodule). It may add boards (EXT/bsp/<arch>/<board>/), drivers
-# (EXT/drivers/{build.mk,Kconfig}), headers (EXT/include/) and user programs
-# (EXT/user/<group>/<prog>/build.mk). Its objects build under $(O)/ext/ and
-# $(O)/user/ext/. Empty (default) means a plain in-tree build.
+# (EXT/drivers/{build.mk,Kconfig}) and headers (EXT/include/). Its objects
+# build under $(O)/ext/. Empty (default) means a plain in-tree build.
 EXT ?=
 override EXT := $(patsubst %/,%,$(EXT))
 ifneq ($(EXT),)
@@ -105,14 +104,10 @@ IMG            = $(O)/zuzu.img
 CPUFLAGS = $(if $(CPUFLAGS_$(BOARD)),$(CPUFLAGS_$(BOARD)),$(ARCH_CPUFLAGS))
 ABI_INCLUDES    = -Iabi/include -Iabi/arch/$(ARCH)/include
 COMMON_INCLUDES = -Icommon/include -Icommon/arch/$(ARCH)/include
-USER_LIB_NAMES  = libzuzu libc libztask libnet libfs libdev libutil liblvgl
-USER_LIB_INCLUDES = $(foreach l,$(USER_LIB_NAMES),-Ilib/$(l)/include)
 EXT_INCLUDES = $(if $(and $(EXT),$(wildcard $(EXT)/include/.)),-I$(EXT)/include)
 # The kernel sees klib's libc-shaped headers, never a user libc's.
 INCLUDES = -I. -Iklib/include $(ABI_INCLUDES) $(COMMON_INCLUDES) \
            -Iarch/include -Iarch/$(ARCH)/include $(EXT_INCLUDES)
-USER_INCLUDES = -I. $(ABI_INCLUDES) $(COMMON_INCLUDES) $(USER_LIB_INCLUDES) \
-                -Iarch/include -Iarch/$(ARCH)/include $(EXT_INCLUDES)
 
 LTO_FLAG = $(if $(filter y,$(CONFIG_LTO)),-flto=auto)
 
@@ -184,9 +179,8 @@ savedefconfig:
 # the kernel/user sections below. Quotes are stripped because the
 # signature gets embedded in a shell string and CFLAGS carries
 # -DBOARD_LAYOUT_H='"..."'; it only has to change, not round-trip.
-FLAGS_SIG = $(subst ",,$(subst ',,$(ARCH)|$(BOARD)|$(CROSS)|$(NEWLIB_CROSS)|\
-  $(CFLAGS)|$(LDFLAGS)|$(USER_CFLAGS)|$(USER_LDFLAGS)|$(NEWLIB_USER_CFLAGS)|\
-  $(NEWLIB_USER_LDFLAGS)))
+FLAGS_SIG = $(subst ",,$(subst ',,$(ARCH)|$(BOARD)|$(CROSS)|\
+  $(CFLAGS)|$(LDFLAGS)|$(USER_CFLAGS)|$(USER_LDFLAGS)))
 FLAGS_STAMP = $(O)/.flags
 
 .PHONY: flags-check
@@ -210,41 +204,6 @@ USER_CC      = $(CROSS)gcc
 USER_LD      = $(USER_CC)
 USER_OBJCOPY = $(CROSS)objcopy
 USER_AR      = $(CROSS)ar
-
-# ---- tier-2 (newlib) toolchain discovery ---------------------------------
-# Homebrew's bare-metal gccs ship no newlib at all (no libc.a for any
-# multilib), so tier-2 needs a toolchain that bundles it. Only search if the
-# caller hasn't already pinned NEWLIB_CROSS (env var or `make NEWLIB_CROSS=...`)
-# and the arch names a newlib triple (ARCH_NEWLIB_TRIPLE in arch.mk).
-_nt := $(ARCH_NEWLIB_TRIPLE)
-ifeq ($(origin NEWLIB_CROSS)$(if $(_nt),,none),undefined)
-
-# A plain $(_nt)-gcc on PATH that itself resolves libc.a (Linux's
-# gcc-arm-none-eabi apt package bundles newlib this way; Homebrew's doesn't
-# and echoes back the bare filename when nothing is found).
-_plain_gcc        := $(shell command -v $(_nt)-gcc 2>/dev/null)
-_plain_libc       := $(if $(_plain_gcc),$(shell $(_plain_gcc) -print-file-name=libc.a),)
-_plain_has_newlib := $(filter-out libc.a,$(_plain_libc))
-
-ifneq ($(_plain_has_newlib),)
-NEWLIB_CROSS := $(_nt)-
-else
-# Fall back to known Arm GNU Toolchain install locations, newest first.
-_agt_bins := $(sort $(wildcard /Applications/ArmGNUToolchain/*/$(_nt)/bin/$(_nt)-gcc) \
-                    $(wildcard /usr/local/arm-gnu-toolchain*/bin/$(_nt)-gcc) \
-                    $(wildcard /opt/arm-gnu-toolchain*/bin/$(_nt)-gcc) \
-                    $(wildcard $(HOME)/arm-gnu-toolchain*/bin/$(_nt)-gcc))
-ifneq ($(_agt_bins),)
-NEWLIB_CROSS := $(dir $(lastword $(_agt_bins)))$(_nt)-
-endif
-endif
-endif
-
-# Left unset if nothing was found: only an error when a tier-2 target is
-# actually requested (see the NEWLIB_CROSS guard in user.mk), so kernel-only
-# builds on a machine without a newlib toolchain still work.
-NEWLIB_CC = $(NEWLIB_CROSS)gcc
-NEWLIB_LD = $(NEWLIB_CC)
 
 # ---- kernel --------------------------------------------------------------------
 CFLAGS   = -ffreestanding -O$(CONFIG_CC_OPT_LEVEL) $(LTO_FLAG) -fno-omit-frame-pointer \
@@ -288,9 +247,8 @@ KERNEL_LIBGCC = $(shell $(CC) $(CPUFLAGS) -print-libgcc-file-name)
 # or subsystem be selected rather than merely present.
 #
 # common/ holds the sources both sides need (string, snprintf, cpio, zxf, ...):
-# built here with kernel CFLAGS against klib/include, and again into the user
-# libc against its own headers (Makefile.user). klib/ is the kernel's headers.
-# lib/ is userspace-only.
+# built here with kernel CFLAGS against klib/include, and by zuzuOS into its
+# libc against its own headers. klib/ is the kernel's headers.
 # Only the selected board's directory is read, so unselected boards never
 # contribute objects.
 KERNEL_MANIFEST_DIRS = core drivers kernel common $(ARCH_DIR) $(BOARD_DIR) vendor/libfdt \
@@ -411,12 +369,13 @@ hal-check:
 	echo "  HAL     clean"
 
 # Fails on includes that cross the kernel/user boundary. The kernel sees abi/,
-# common/, klib/ and its own trees; userspace sees abi/, common/ and lib/. abi/
+# common/, klib/ and its own trees; userspace (tests/ here, all of zuzuOS) sees
+# abi/, common/ and its own libraries. abi/
 # and common/ are seen by both, so they may name neither side's headers (the
 # libc-shaped names they use, such as string.h, are provided by each side).
 # The include paths themselves are checked too, so a stray -I cannot hide a leak.
 SEP_KERNEL_DIRS = core drivers kernel klib arch bsp
-SEP_USER_DIRS   = lib user
+SEP_USER_DIRS   = tests
 SEP_SHARED_DIRS = abi common
 SEP_USER_NS     = \#include [<"](ztask|net|fs|dev|util|zgfx)/|\#include <zuzu/(zuzu|msg|service|shm_ring|pipe|stdio_core|stdio_redir|tty|sbrk|uptime)\.h>
 SEP_LIBC_NS     = \#include <(lv_conf|malloc|stdio|ctype|math|inttypes|dirent|termios|syslog|newlib_compat)\.h>
@@ -434,9 +393,9 @@ sep-check:
 	if [ -n "$$hits" ]; then echo "  SEP     abi/ or common/ includes one side's headers:"; echo "$$hits"; fail=1; fi; \
 	for f in $(filter -I%,$(INCLUDES)); do case "$$f" in -Ilib/*) \
 	    echo "  SEP     kernel include path has $$f"; fail=1;; esac; done; \
-	for f in $(filter -I%,$(USER_CFLAGS) $(NEWLIB_USER_CFLAGS)); do case "$$f" in -I.|-Iklib/*|-Iarch/*|-Ikernel*|-Icore*) \
+	for f in $(filter -I%,$(USER_CFLAGS)); do case "$$f" in -I.|-Iklib/*|-Iarch/*|-Ikernel*|-Icore*) \
 	    echo "  SEP     user include path has $$f"; fail=1;; esac; done; \
-	if printf '%s\n' $(USER_CFLAGS) $(NEWLIB_USER_CFLAGS) | grep -q autoconf.h; then \
+	if printf '%s\n' $(USER_CFLAGS) | grep -q autoconf.h; then \
 	    echo "  SEP     user flags include the kernel's autoconf.h"; fail=1; fi; \
 	[ $$fail -eq 0 ] && echo "  SEP     clean"; exit $$fail
 
@@ -447,7 +406,7 @@ DOC_SCOPE      = $(shell grep -vE '^[[:space:]]*(\#|$$)' docs/doc-scope 2>/dev/n
 DOC_GCC_ONLY   = -Wduplicated-cond -Wduplicated-branches -Wlogical-op -fanalyzer -MMD -MP -MD \
                  $(LTO_FLAG)
 DOC_KFLAGS     = $(filter-out $(DOC_GCC_ONLY),$(CFLAGS))
-DOC_UFLAGS     = -ffreestanding $(USER_INCLUDES) -include $(KCONFIG_AUTOCONF) -DBOARD_LAYOUT_H='"$(BOARD_LAYOUT_H)"'
+DOC_UFLAGS     = -ffreestanding $(ABI_INCLUDES) $(COMMON_INCLUDES) -include $(KCONFIG_AUTOCONF) -DBOARD_LAYOUT_H='"$(BOARD_LAYOUT_H)"'
 
 .PHONY: doc-check doc-report
 doc-check doc-report: $(KCONFIG_AUTOCONF)
@@ -475,16 +434,14 @@ dump: $(TARGET)
 	@echo "  OBJDUMP $@"
 	@$(OBJDUMP) -D $(TARGET) > $(O)/zuzu.dump
 
-include scripts/Makefile.user
+include scripts/Makefile.init
 include scripts/Makefile.image
 include scripts/Makefile.run
 
-# Builds the kernel and every user program across all three flag tiers.
-# `make kernel` is the kernel-only fast iteration loop.
-.PHONY: all deploy clean distclean
-all: $(TARGET) $(ALL_USER_ELFS) $(SD_LIB_ARCHIVES) $(INITRD) links
-
-deploy: all sdimg-recreate run
+# Builds the kernel and the tests/init initrd that `make run` and `make smoke`
+# boot. `make kernel` is the kernel-only fast iteration loop.
+.PHONY: all clean distclean
+all: $(TARGET) $(INITRD) links
 
 .PHONY: help
 help:
@@ -493,7 +450,7 @@ help:
 	@echo 'Boards:        $(BOARDS)   (default: $(BOARD))'
 	@echo ''
 	@echo 'Build:'
-	@echo '  all                 kernel + user programs + initrd (default)'
+	@echo '  all                 kernel + tests/init initrd (default)'
 	@echo '  kernel              kernel ELF only'
 	@echo '  img                 raw zuzu.img for real hardware'
 	@echo '  clean               remove build/ and compile_commands.json'
@@ -502,7 +459,7 @@ help:
 	@echo 'Run:'
 	@echo '  run                 boot under QEMU (NET=user|bridged|pcap, GRAPHIC=1 for a window)'
 	@echo '  debug               boot stopped, gdb on tcp::1234'
-	@echo '  smoke               boot headless and check it came up'
+	@echo '  smoke               boot headless and wait for tests/init'
 	@echo '  smoke-all           smoke every board'
 	@echo '  run-bridged         same as run NET=bridged (needs sudo)'
 	@echo '  run-pcap            same as run NET=pcap (capture traffic to a pcap)'
@@ -516,11 +473,8 @@ help:
 	@echo '  (CONFIG_* cannot be set on the command line -- edit the config)'
 	@echo ''
 	@echo 'Media:'
-	@echo '  sdimg               build the SD card image'
-	@echo '  sdimg-recreate      rebuild it from scratch'
 	@echo '  bootfs              stage a FAT32 boot partition'
 	@echo '  bootimg             wrap that into a partitioned image'
-	@echo '  deploy              all + sdimg-recreate + run'
 	@echo '  rpi4-firmware       download the Pi firmware into firmware/'
 	@echo ''
 	@echo 'Tools:'

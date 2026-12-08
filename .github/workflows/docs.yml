@@ -6,7 +6,6 @@ on:
     paths:
       - "abi/**"
       - "common/**"
-      - "lib/**/include/**"
       - "arch/**/*.h"
       - "docs/Doxyfile"
       - "docs/groups.dox"

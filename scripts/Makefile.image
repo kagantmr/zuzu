@@ -1,4 +1,4 @@
-# Makefile.image - packaging: device trees, raw image, initrd, SD card.
+# Makefile.image - packaging: device trees, raw image, initrd, boot partition.
 
 # ---- device tree / raw image ---------------------------------------------------
 build/dtb/%.dtb: %.dts
@@ -17,79 +17,21 @@ $(IMG): $(TARGET)
 img: $(IMG) links
 
 # ---- initrd --------------------------------------------------------------------
+# tests/init as bin/init, plus the boot.manifest that names it the root service.
 INITRD = $(O)/initrd.cpio
 
-# Optional hand-placed files for the initrd root (create the dir to use it).
-# Kept out of the tree by default: the initrd is RAM-resident at boot, so
-# nothing ships in it that a board did not ask for.
-INITRD_ROOT_DIR   ?= initrdroot
-INITRD_ROOT_FILES := $(shell find $(INITRD_ROOT_DIR) -type f 2>/dev/null)
-
-# The board's boot.manifest is both the packing list (BOOT_PROGS) and the
-# runtime spawn list, and ships in the image as /boot.manifest.
-# The stamp changes when CONSOLE switches the manifest, so a stale initrd is never reused.
-BOOT_MANIFEST_STAMP = $(O)/.boot-manifest
-
-.PHONY: boot-manifest-check
-$(BOOT_MANIFEST_STAMP): boot-manifest-check
-	@mkdir -p $(dir $@)
-	@printf '%s' '$(BOOT_MANIFEST)' | cmp -s - $@ 2>/dev/null || \
-	    printf '%s' '$(BOOT_MANIFEST)' > $@
-
-$(INITRD): $(ZXF_PROG_FILES) $(BOOT_MANIFEST) $(BOOT_MANIFEST_STAMP) $(INITRD_ROOT_FILES)
+$(INITRD): $(INIT_ZXF) $(BOOT_MANIFEST)
 	$(call check-tool,cpio,install it via your package manager (e.g. apt/brew install cpio).)
 	@rm -rf $(O)/initrd
 	@mkdir -p $(O)/initrd/bin
-	@for prog in $(BOOT_PROGS); do \
-		cp $(O)/user/$$prog.zxf $(O)/initrd/bin/$$prog; \
-	done
+	@cp $(INIT_ZXF) $(O)/initrd/bin/init
 	@cp $(BOOT_MANIFEST) $(O)/initrd/boot.manifest
-	@if [ -d "$(INITRD_ROOT_DIR)" ]; then \
-		cp -R $(INITRD_ROOT_DIR)/. $(O)/initrd/; \
-	fi
 	@cd $(O)/initrd && find . -not -name '.' | sort | cpio -o -H newc > ../initrd.cpio 2>/dev/null
-	@echo "  CPIO    $@ ($(words $(BOOT_PROGS)) program(s))"
+	@echo "  CPIO    $@"
 
-# ---- SD card -------------------------------------------------------------------
-SD_IMG         ?= $(O)/sd.img
+# ---- FAT images ----------------------------------------------------------------
 SD_IMG_SIZE_MB ?= 64
 SD_VOL_LABEL   ?= ZUZU
-SD_ROOT_DIR    ?= sdroot
-SD_STAGE_DIR   ?= $(O)/sdcard
-
-.PHONY: sdimg sdimg-stage sdimg-clean sdimg-recreate
-
-sdimg-stage: $(SD_PROGS:%=$(O)/user/%.zxf) $(SVC_PROGS:%=$(O)/user/%.zxf) $(SVC_MANIFEST) \
-             $(SD_LIB_ARCHIVES) $(USER_CRT0) $(SYSROOT_LIB_ARCHIVES)
-	@rm -rf $(SD_STAGE_DIR)
-	@mkdir -p $(SD_STAGE_DIR)/bin $(SD_STAGE_DIR)/lib $(SD_STAGE_DIR)/include
-	@if [ -d "$(SD_ROOT_DIR)" ]; then \
-	    cp -R $(SD_ROOT_DIR)/. $(SD_STAGE_DIR)/; \
-	    echo "  STAGE   $(SD_ROOT_DIR)/ -> $(SD_STAGE_DIR)/"; \
-	fi
-	@for prog in $(SD_PROGS); do \
-		cp $(O)/user/$$prog.zxf $(SD_STAGE_DIR)/bin/$$prog; \
-		echo "  STAGE   bin/$$prog"; \
-	done
-	@for prog in $(SVC_PROGS); do \
-		mkdir -p $(SD_STAGE_DIR)/sbin; \
-		cp $(O)/user/$$prog.zxf $(SD_STAGE_DIR)/sbin/$$prog; \
-		echo "  STAGE   sbin/$$prog"; \
-	done
-	@if [ -n "$(SVC_MANIFEST)" ]; then \
-		mkdir -p $(SD_STAGE_DIR)/etc; \
-		cp $(SVC_MANIFEST) $(SD_STAGE_DIR)/etc/services.manifest; \
-		echo "  STAGE   etc/services.manifest"; \
-	fi
-	@for lib in $(SD_LIBS); do \
-		cp $(O)/user/lib/$$lib.a $(SD_STAGE_DIR)/lib/$$lib.a; \
-		echo "  STAGE   lib/$$lib.a"; \
-	done
-	@# System headers and runtime binaries staged for TCC.
-	@for d in $(SYSROOT_INCLUDE_DIRS); do cp -R $$d/. $(SD_STAGE_DIR)/include/; done
-	@cp $(USER_CRT0) $(SD_STAGE_DIR)/lib/crt0.o
-	@cp $(SYSROOT_LIB_ARCHIVES) $(SD_STAGE_DIR)/lib/
-	@echo "  STAGE   include/ and $(notdir $(SYSROOT_LIB_ARCHIVES))"
 
 # Creates a FAT32 image ($(1)) from a staging directory ($(2)). macOS uses
 # hdiutil; everywhere else uses mkfs.fat + mtools (dosfstools/mtools).
@@ -119,17 +61,6 @@ define MAKE_FAT_IMAGE
 	    mcopy -i $(1) -s $(2)/* ::; \
 	fi
 endef
-
-$(SD_IMG): sdimg-stage
-	$(call MAKE_FAT_IMAGE,$(SD_IMG),$(SD_STAGE_DIR))
-
-sdimg: $(SD_IMG)
-
-sdimg-clean:
-	@rm -f $(SD_IMG)
-	@echo "  CLEAN   $(SD_IMG)"
-
-sdimg-recreate: sdimg-clean sdimg
 
 # ---- board boot partition ---------------------------------------------------
 # Boards that boot from their own SD card (rather than QEMU's -kernel) need a

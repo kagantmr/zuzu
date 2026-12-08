@@ -1,25 +1,11 @@
 # Headers published to the zuzu-docs Reference (make docs-site, docs.yml).
-# One path or glob per line. zuzu.h becomes the syscall pages, sync/*.h the
-# sync primitives, types.h/err.h/syspage.h their own pages, and every other
-# header a page under Reference > Libraries; arch/ headers go under
-# Internals > Arch layer.
-lib/libzuzu/include/zuzu/*.h
+# One path or glob per line. types.h/err.h/syspage.h get their own pages and
+# every other header a page under Reference > Libraries; arch/ headers go under
+# Internals > Arch layer. The library headers are published from zuzuOS.
 abi/include/zuzu/*.h
 abi/arch/arm/include/zuzu/arch/*.h
 common/include/*.h
 common/arch/arm/include/cpu/*.h
-lib/libztask/include/ztask/*.h
-lib/libutil/include/util/*.h
-lib/libnet/include/net/*.h
-lib/libnet/include/net/protocols/*.h
-lib/libfs/include/fs/*.h
-lib/libfs/include/fs/protocols/*.h
-lib/libdev/include/dev/*.h
-lib/libdev/include/dev/protocols/*.h
-lib/libc/include/*.h
-lib/libposix/include/*.h
-lib/libposix/include/sys/*.h
-lib/liblvgl/include/*.h
 arch/include/arch/*.h
 arch/arm/include/arch_impl/*.h
 arch/arm/include/gicv2.h

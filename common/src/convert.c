@@ -54,6 +54,14 @@ int atoh(const char *str)
     return is_negative ? -value : value;
 }
 
+/**
+ * @brief Converts a decimal string to an integer.
+ *
+ * Skips leading whitespace, accepts a sign, and stops at the first non-digit. No overflow check.
+ *
+ * @param[in] str The null-terminated string.
+ * @return The converted value.
+ */
 int atoi(const char *str)
 {
     int value = 0;
