@@ -2,7 +2,7 @@
 
 Upstream: https://github.com/ulfalizer/Kconfiglib — version 14.1.0, ISC licensed.
 
-Vendored so a fresh `git clone && gmake` works with no pip install. Only
+Vendored so a fresh clone configures with no pip install. Only
 `kconfiglib.py` (the library) and `menuconfig.py` (the terminal UI) are kept;
 the upstream helper scripts are replaced by `scripts/kconf.py`.
 

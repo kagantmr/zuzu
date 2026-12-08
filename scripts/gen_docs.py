@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the zuzu-docs reference pages from Doxygen XML.
 
-Consumes the XML produced by ``make docs-site`` (Doxygen over the headers
+Consumes the XML produced by the ``docs-site`` CMake target (Doxygen over the headers
 listed in ``docs/doc-publish``) and writes Markdown for MkDocs under
 ``<out>/docs/reference``:
 
@@ -18,7 +18,7 @@ listed in ``docs/doc-publish``) and writes Markdown for MkDocs under
 Names that Doxygen links (types, constants, functions) become links to the
 page that documents them.
 
-    make docs-site DOCS_OUT=../zuzu-docs
+    cmake --build --preset arm-vexpress-a15 --target docs-site   (-DZUZU_DOCS_OUT=<dir>)
 
 ``--clean`` deletes generated pages that no longer have a source, ``--check``
 only reports drift.
@@ -665,7 +665,7 @@ def main() -> int:
                 print(f"STALE {stale.relative_to(args.out)}")
 
     if args.check and drift:
-        print("\nerror: generated docs are stale -- run make docs-site", file=sys.stderr)
+        print("\nerror: generated docs are stale -- build the docs-site target", file=sys.stderr)
         return 1
     return 0
 

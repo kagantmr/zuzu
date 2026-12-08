@@ -1,6 +1,6 @@
 # zuzu config.txt for Raspberry Pi 4 (BCM2711)
 #
-# Staged onto the boot partition by `make BOARD=rpi4 bootfs`, alongside
+# Staged onto the boot partition by the arm-rpi4 preset's bootfs target, alongside
 # zuzu.img, initrd.cpio and bcm2711-rpi-4-b.dtb. The vendor firmware
 # (start4.elf, fixup4.dat) comes from a Raspberry Pi Imager card.
 

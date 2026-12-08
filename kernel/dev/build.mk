@@ -1,1 +1,0 @@
-obj-y += fdt_wrappers.o
