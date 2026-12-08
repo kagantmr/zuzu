@@ -1,7 +1,7 @@
 #include <net/socket.h>
 #include <stdio.h>
 #include <string.h>
-#include <zuzu/udbg.h>
+#include <util/udbg.h>
 #include <zuzu/zuzu.h>
 
 #define UDP_PORT 5000

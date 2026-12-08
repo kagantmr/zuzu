@@ -15,7 +15,6 @@ extern "C" {
 #include <zuzu/arch/svc.h>
 #include <stdbool.h>
 #include <stdint.h>
-#include <string.h>
 #include <zuzu/types.h>
 #include <zuzu/err.h>
 
@@ -698,7 +697,7 @@ static inline TaskWaitResult WaitOnTask(Handle task, Duration timeout)
  */
 static inline Handle CreateSpace(const char *name)
 {
-    return ArchInvokeSvc(SVC_CREATE, OBJECT_SPACE, (VirtAddr)name, strlen(name), 0);
+    return ArchInvokeSvc(SVC_CREATE, OBJECT_SPACE, (VirtAddr)name, __builtin_strlen(name), 0);
 }
 
 /**
@@ -917,8 +916,8 @@ static inline Err MemInjectBytes(Handle kitten_space_handle, VirtAddr va, const 
         HandleClose(obj);
         return (Err)(intptr_t)w;
     }
-    memcpy(w, src, len);
-    memset(w + len, 0, (pages << 12) - len);
+    __builtin_memcpy(w, src, len);
+    __builtin_memset(w + len, 0, (pages << 12) - len);
     MemUnmap(w);
 
     Err rc = MemInjectObj(kitten_space_handle, obj, va, 0, pages << 12, prot);

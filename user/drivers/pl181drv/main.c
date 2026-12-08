@@ -6,7 +6,7 @@
 #include <string.h>
 #include <zuzu/msg.h>
 #include <zuzu/service.h>
-#include <zuzu/udbg.h>
+#include <util/udbg.h>
 #include <zuzu/zuzu.h>
 
 #define LOG_TAG "pl181drv"

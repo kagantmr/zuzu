@@ -34,7 +34,7 @@
 #include <zuzu/service.h>
 #include <zuzu/syspage.h>
 #include <zuzu/uptime.h>
-#include <zuzu/udbg.h>
+#include <util/udbg.h>
 #include <zuzu/user_layout.h>
 #include <zuzu/zuzu.h>
 

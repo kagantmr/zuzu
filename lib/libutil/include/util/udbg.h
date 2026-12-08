@@ -1,5 +1,5 @@
 /**
- * @file udbg.h
+ * @file
  * @brief Userspace debug logging through the kernel console.
  */
 

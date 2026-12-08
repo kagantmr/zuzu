@@ -15,7 +15,7 @@
 
 #include <string.h>
 #include <zuzu/msg.h>
-#include <zuzu/udbg.h>
+#include <util/udbg.h>
 #include <zuzu/zuzu.h>
 
 #define FSD_PATH_MAX 256u

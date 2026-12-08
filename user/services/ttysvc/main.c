@@ -3,7 +3,7 @@
 #include <zuzu/msg.h>
 #include <zuzu/err.h>
 #include <zuzu/service.h>
-#include <zuzu/udbg.h>
+#include <util/udbg.h>
 #include <zuzu/zuzu.h>
 
 #define MAX_SESSIONS 15 /* doorbell bits 1..15, death bits 16..30; bit 0 is the port */

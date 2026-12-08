@@ -4,7 +4,6 @@
  */
 
 #include <cpu/barrier.h>
-#include <string.h>
 #include <zuzu/shm_ring.h>
 
 void ShmRingInit(ShmRingHdr *r, uint32_t size)
@@ -56,16 +55,16 @@ void ShmRingWriteAt(uint8_t *data, uint32_t size, uint32_t pos, const void *src,
 {
     uint32_t off = pos & (size - 1);
     uint32_t first = n < size - off ? n : size - off;
-    memcpy(data + off, src, first);
-    memcpy(data, (const uint8_t *)src + first, n - first);
+    __builtin_memcpy(data + off, src, first);
+    __builtin_memcpy(data, (const uint8_t *)src + first, n - first);
 }
 
 void ShmRingReadAt(const uint8_t *data, uint32_t size, uint32_t pos, void *dst, uint32_t n)
 {
     uint32_t off = pos & (size - 1);
     uint32_t first = n < size - off ? n : size - off;
-    memcpy(dst, data + off, first);
-    memcpy((uint8_t *)dst + first, data, n - first);
+    __builtin_memcpy(dst, data + off, first);
+    __builtin_memcpy((uint8_t *)dst + first, data, n - first);
 }
 
 uint32_t ShmRingPush(ShmRingHdr *r, uint8_t *data, const void *src, uint32_t len)

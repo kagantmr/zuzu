@@ -6,7 +6,7 @@
 #include <zuzu/shm_ring.h>
 #include <zuzu/err.h>
 #include <zuzu/service.h>
-#include <zuzu/udbg.h>
+#include <util/udbg.h>
 #include <zuzu/zuzu.h>
 
 #define PL011DRV_COMPATIBLE "arm,pl011"

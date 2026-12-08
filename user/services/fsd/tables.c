@@ -1,7 +1,7 @@
 #include "tables.h"
 #include "backend/backend.h"
 #include <string.h>
-#include <zuzu/udbg.h>
+#include <util/udbg.h>
 #include <zuzu/zuzu.h>
 
 static FsdClient g_clients[FSD_MAX_CLIENTS];

@@ -13,7 +13,6 @@ extern "C" {
 #include <zuzu/tls.h>
 #include <stdbool.h>
 #include <stdint.h>
-#include <string.h>
 #include <zuzu/types.h>
 #include <zuzu/err.h>
 #include <zuzu/zuzu.h>
@@ -36,7 +35,7 @@ static inline Err MsgWrite(const void *src, size_t len)
 {
     if (len > MSG_BUF_SIZE)
         return ERR_OVERFLOW;
-    memcpy(GetMessageBox(), src, len);
+    __builtin_memcpy(GetMessageBox(), src, len);
     return (Err)len;
 }
 
@@ -51,7 +50,7 @@ static inline Err MsgRead(void *dst, size_t len)
 {
     if (len > MSG_BUF_SIZE)
         return ERR_OVERFLOW;
-    memcpy(dst, GetMessageBox(), len);
+    __builtin_memcpy(dst, GetMessageBox(), len);
     return (Err)len;
 }
 
@@ -88,7 +87,7 @@ static inline void MsgPutU32(MsgWriter *w, uint32_t v)
         w->ovf = true;
         return;
     }
-    memcpy((char *)GetMessageBox() + w->off, &v, 4);
+    __builtin_memcpy((char *)GetMessageBox() + w->off, &v, 4);
     w->off += 4;
 }
 
@@ -120,12 +119,12 @@ static inline void MsgPutByte(MsgWriter *w, uint8_t v)
  */
 static inline void MsgPutStr(MsgWriter *w, const char *s)
 {
-    uint32_t n = (uint32_t)strlen(s) + 1;
+    uint32_t n = (uint32_t)__builtin_strlen(s) + 1;
     if (w->off + n > w->cap) {
         w->ovf = true;
         return;
     }
-    memcpy((char *)GetMessageBox() + w->off, s, n);
+    __builtin_memcpy((char *)GetMessageBox() + w->off, s, n);
     w->off += n;
 }
 
@@ -176,7 +175,7 @@ static inline void MsgPutU16(MsgWriter *w, uint16_t v)
 {
     void *p = MsgReserve(w, 2);
     if (p)
-        memcpy(p, &v, 2);
+        __builtin_memcpy(p, &v, 2);
 }
 
 /**
@@ -189,7 +188,7 @@ static inline void MsgPutU64(MsgWriter *w, uint64_t v)
 {
     void *p = MsgReserve(w, 8);
     if (p)
-        memcpy(p, &v, 8);
+        __builtin_memcpy(p, &v, 8);
 }
 
 /**
@@ -203,7 +202,7 @@ static inline void MsgPutBytes(MsgWriter *w, const void *src, uint32_t n)
 {
     void *p = MsgReserve(w, n);
     if (p && n)
-        memcpy(p, src, n);
+        __builtin_memcpy(p, src, n);
 }
 
 /**
@@ -225,7 +224,7 @@ static inline void MsgAlign(MsgWriter *w, uint32_t align)
     uint32_t pad = (align - (w->off & (align - 1))) & (align - 1);
     void *p = MsgReserve(w, pad);
     if (p && pad)
-        memset(p, 0, pad);
+        __builtin_memset(p, 0, pad);
 }
 
 /**
@@ -299,7 +298,7 @@ static inline uint32_t MsgGetU32(MsgReader *r)
     uint32_t v = 0;
     const void *p = MsgTake(r, 4);
     if (p)
-        memcpy(&v, p, 4);
+        __builtin_memcpy(&v, p, 4);
     return v;
 }
 
@@ -314,7 +313,7 @@ static inline uint16_t MsgGetU16(MsgReader *r)
     uint16_t v = 0;
     const void *p = MsgTake(r, 2);
     if (p)
-        memcpy(&v, p, 2);
+        __builtin_memcpy(&v, p, 2);
     return v;
 }
 
@@ -329,7 +328,7 @@ static inline uint64_t MsgGetU64(MsgReader *r)
     uint64_t v = 0;
     const void *p = MsgTake(r, 8);
     if (p)
-        memcpy(&v, p, 8);
+        __builtin_memcpy(&v, p, 8);
     return v;
 }
 
@@ -359,7 +358,7 @@ static inline bool MsgGetBytes(MsgReader *r, void *dst, uint32_t n)
     if (!p)
         return false;
     if (n)
-        memcpy(dst, p, n);
+        __builtin_memcpy(dst, p, n);
     return true;
 }
 
@@ -449,7 +448,7 @@ static inline Err MsgCallStatus(Handle port, const void *req, uint32_t len, Hand
     Err status;
     if (got < sizeof(status))
         return ERR_MALFORMED;
-    memcpy(&status, GetMessageBox(), sizeof(status));
+    __builtin_memcpy(&status, GetMessageBox(), sizeof(status));
     return status;
 }
 
