@@ -47,6 +47,8 @@ jobs:
           echo "/opt/doxygen-${DOXYGEN_VERSION}/bin" >> "$GITHUB_PATH"
       - name: HAL leak check
         run: make hal-check
+      - name: Kernel/user separation check
+        run: make BOARD=vexpress-a15 sep-check
       - name: Strict docs (docs/doc-scope)
         run: make BOARD=vexpress-a15 doc-check
 

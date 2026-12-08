@@ -3,9 +3,23 @@
 # ---- user (tier-1, zuzu libc) flags ----------------------------------------
 USER_LIBGCC = $(shell $(USER_CC) $(CPUFLAGS) $(ARCH_USER_FP) -print-libgcc-file-name)
 
+# ---- include paths -------------------------------------------------------------
+# A user object sees the ABI, the common headers, libzuzu, its libc, and the
+# include dirs of the libraries it links (OBJ_LIB_INC, set per object below) --
+# nothing of the kernel's. User code never sees the kernel's autoconf.h: the few
+# symbols it reads come from USER_CONFIG_H.
+USER_CONFIG_SYMS = CONFIG_ZUZU_BENCH CONFIG_LOG_LEVEL
+USER_CONFIG_H    = $(O)/user/include/zuzuos/config.h
+
+lib-inc = $(foreach l,$(1),$(if $(filter lvgl,$(l)),-Ilib/liblvgl/include -Ivendor/lvgl,-Ilib/lib$(l)/include))
+
+USER_BASE_INCLUDES = $(ABI_INCLUDES) $(COMMON_INCLUDES) $(EXT_INCLUDES)
+ZLIBC_INCLUDES     = $(USER_BASE_INCLUDES) $(call lib-inc,zuzu c)
+OBJ_LIB_INC        =
+
 USER_CFLAGS  = -ffreestanding -nostdlib -O$(CONFIG_USER_CC_OPT_LEVEL) -Wall -Wextra -Wshadow \
-               $(CPUFLAGS) $(USER_INCLUDES) -MMD -MP -g $(ARCH_USER_FP) \
-               -include $(KCONFIG_AUTOCONF)
+               $(CPUFLAGS) $(ZLIBC_INCLUDES) $(OBJ_LIB_INC) -MMD -MP -g $(ARCH_USER_FP) \
+               -include $(USER_CONFIG_H)
 USER_LDFLAGS = -nostdlib -Wl,-T,user/user.ld
 
 ifeq ($(CONFIG_DEBUG_BUILD),y)
@@ -17,13 +31,12 @@ endif
 # ---- tier-2 (newlib) flags --------------------------------------------------
 NEWLIB_INC = build/newlib-include
 
+NEWLIB_INCLUDES = -I$(NEWLIB_INC) $(USER_BASE_INCLUDES) $(call lib-inc,zuzu posix)
+
 NEWLIB_USER_CFLAGS = -O$(CONFIG_USER_CC_OPT_LEVEL) -Wall -Wextra $(ARCH_USER_ISA) \
-                     $(CPUFLAGS) -I. -I$(NEWLIB_INC) $(ABI_INCLUDES) $(COMMON_INCLUDES) \
-                     -Iarch/include -Iarch/$(ARCH)/include \
-                     $(foreach l,libzuzu libztask libnet libfs libdev libutil libposix,-Ilib/$(l)/include) \
-                     -idirafter lib/libc/include \
+                     $(CPUFLAGS) $(NEWLIB_INCLUDES) $(OBJ_LIB_INC) \
                      -MD -MP -g $(ARCH_USER_FP) \
-                     -include $(KCONFIG_AUTOCONF)
+                     -include $(USER_CONFIG_H)
 
 NEWLIB_USER_CFLAGS_C = $(NEWLIB_USER_CFLAGS) \
                         -include lib/libposix/include/newlib_compat.h -DSSIZE_MAX=0x7fffffff
@@ -119,6 +132,9 @@ $(foreach p,$(USER_PROGS) $(LIB_PROGS),\
     $(if $(EXT),$(patsubst $(EXT)/user/%.c,$(O)/user/ext/%.o,$(USER_$(p)_SRCS)),\
       $(USER_$(p)_SRCS)))))
 
+$(foreach p,$(USER_PROGS),$(if $(USER_$(p)_OBJS),\
+  $(eval $(USER_$(p)_OBJS): OBJ_LIB_INC = $$(call lib-inc,$$(call lib-closure,$(USER_LIBS_$(p)))))))
+
 BOARD_PROGS   := $(sort $(BOOT_PROGS) $(SD_PROGS) $(SVC_PROGS))
 USER_APP_OBJS := $(foreach p,$(BOARD_PROGS),$(USER_$(p)_OBJS))
 LIB_PROG_OBJS := $(foreach p,$(LIB_PROGS),$(USER_$(p)_OBJS))
@@ -161,6 +177,9 @@ endef
 $(foreach l,$(ZLIBC_LIBS),$(eval $(call LIB_ARCHIVE,zlibc,$(l))))
 $(foreach l,$(NEWLIB_LIBS),$(eval $(call LIB_ARCHIVE,newlib,$(l))))
 
+$(foreach v,zlibc newlib,$(foreach l,$(if $(filter zlibc,$(v)),$(ZLIBC_LIBS),$(NEWLIB_LIBS)),\
+  $(eval $(call lib-objs,$(v),$(l)): OBJ_LIB_INC := $(call lib-inc,$(call lib-closure,$(l))))))
+
 ZLIBC_LIB_OBJS  := $(foreach l,$(ZLIBC_LIBS),$(call lib-objs,zlibc,$(l)))
 NEWLIB_LIB_OBJS := $(foreach l,$(NEWLIB_LIBS),$(call lib-objs,newlib,$(l)))
 
@@ -181,6 +200,17 @@ SD_LIBS               = $(LIB_PROGS)
 SD_LIB_ARCHIVES       = $(SD_LIBS:%=$(O)/user/lib/%.a)
 
 ALL_USER_ELFS = $(BOARD_PROGS:%=$(O)/user/%.elf)
+
+# The user config header: the kernel config's values for USER_CONFIG_SYMS only.
+# Rewritten only when its content changes, so a kernel-only config edit does not
+# rebuild userspace.
+.PHONY: user-config-check
+$(USER_CONFIG_H): user-config-check $(KCONFIG_AUTOCONF_MK)
+	@mkdir -p $(dir $@)
+	@printf '%s\n' '/* Generated from the kernel config; do not edit. */' \
+	    $(foreach v,$(USER_CONFIG_SYMS),$(if $($(v)),'#define $(v) $(if $(filter y,$($(v))),1,$($(v)))')) \
+	    > $@.tmp
+	@cmp -s $@.tmp $@ 2>/dev/null && rm -f $@.tmp || mv $@.tmp $@
 
 USER_DEPS = $(USER_CRT0:.o=.d) $(NEWLIB_CRT0:.o=.d) $(USER_APP_OBJS:.o=.d) \
             $(LIB_PROG_OBJS:.o=.d) $(ZLIBC_LIB_OBJS:.o=.d) $(NEWLIB_LIB_OBJS:.o=.d) \
@@ -206,7 +236,7 @@ $(NEWLIB_INC)/syslog.h:
 NEWLIB_INC_STAMPS = $(NEWLIB_INC)/dirent.h $(NEWLIB_INC)/termios.h \
                     $(NEWLIB_INC)/syslog.h
 
-$(O)/user/newlib_apps/%.o: user/newlib_apps/%.c $(FLAGS_STAMP) $(KCONFIG_AUTOCONF) $(NEWLIB_INC_STAMPS)
+$(O)/user/newlib_apps/%.o: user/newlib_apps/%.c $(FLAGS_STAMP) $(USER_CONFIG_H) $(NEWLIB_INC_STAMPS)
 	$(call check-newlib-toolchain)
 	@mkdir -p $(dir $@)
 	@echo "  CC[nl]  $<"
@@ -214,52 +244,52 @@ $(O)/user/newlib_apps/%.o: user/newlib_apps/%.c $(FLAGS_STAMP) $(KCONFIG_AUTOCON
 	@$(call record-cmd,$(NEWLIB_CC) $(NEWLIB_USER_CFLAGS_C) -c $< -o $@)
 
 ifneq ($(EXT),)
-$(O)/user/ext/newlib_apps/%.o: $(EXT)/user/newlib_apps/%.c $(FLAGS_STAMP) $(KCONFIG_AUTOCONF) $(NEWLIB_INC_STAMPS)
+$(O)/user/ext/newlib_apps/%.o: $(EXT)/user/newlib_apps/%.c $(FLAGS_STAMP) $(USER_CONFIG_H) $(NEWLIB_INC_STAMPS)
 	$(call check-newlib-toolchain)
 	@mkdir -p $(dir $@)
 	@echo "  CC[nl]  $<"
 	@$(NEWLIB_CC) $(NEWLIB_USER_CFLAGS_C) -c $< -o $@
 	@$(call record-cmd,$(NEWLIB_CC) $(NEWLIB_USER_CFLAGS_C) -c $< -o $@)
 
-$(O)/user/ext/%.o: $(EXT)/user/%.c $(FLAGS_STAMP) $(KCONFIG_AUTOCONF)
+$(O)/user/ext/%.o: $(EXT)/user/%.c $(FLAGS_STAMP) $(USER_CONFIG_H)
 	@mkdir -p $(dir $@)
 	@echo "  CC      $<"
 	@$(USER_CC) $(USER_CFLAGS) -c $< -o $@
 	@$(call record-cmd,$(USER_CC) $(USER_CFLAGS) -c $< -o $@)
 endif
 
-$(O)/user/%.o: user/%.c $(FLAGS_STAMP) $(KCONFIG_AUTOCONF)
+$(O)/user/%.o: user/%.c $(FLAGS_STAMP) $(USER_CONFIG_H)
 	@mkdir -p $(dir $@)
 	@echo "  CC      $<"
 	@$(USER_CC) $(USER_CFLAGS) -c $< -o $@
 	@$(call record-cmd,$(USER_CC) $(USER_CFLAGS) -c $< -o $@)
 
-$(O)/user/newlib/%.o: %.c $(FLAGS_STAMP) $(KCONFIG_AUTOCONF) $(NEWLIB_INC_STAMPS)
+$(O)/user/newlib/%.o: %.c $(FLAGS_STAMP) $(USER_CONFIG_H) $(NEWLIB_INC_STAMPS)
 	$(call check-newlib-toolchain)
 	@mkdir -p $(dir $@)
 	@echo "  CC[nl]  $<"
 	@$(NEWLIB_CC) $(NEWLIB_USER_CFLAGS_C) -c $< -o $@
 	@$(call record-cmd,$(NEWLIB_CC) $(NEWLIB_USER_CFLAGS_C) -c $< -o $@)
 
-$(O)/user/zlibc/%.o: %.c $(FLAGS_STAMP) $(KCONFIG_AUTOCONF)
+$(O)/user/zlibc/%.o: %.c $(FLAGS_STAMP) $(USER_CONFIG_H)
 	@mkdir -p $(dir $@)
 	@echo "  CC      $<"
 	@$(USER_CC) $(USER_CFLAGS) -c $< -o $@
 	@$(call record-cmd,$(USER_CC) $(USER_CFLAGS) -c $< -o $@)
 
-$(O)/user/zlibc/%.o: %.S $(FLAGS_STAMP) $(KCONFIG_AUTOCONF)
+$(O)/user/zlibc/%.o: %.S $(FLAGS_STAMP) $(USER_CONFIG_H)
 	@mkdir -p $(dir $@)
 	@echo "  AS      $<"
 	@$(USER_CC) $(USER_CFLAGS) -x assembler-with-cpp -c $< -o $@
 	@$(call record-cmd,$(USER_CC) $(USER_CFLAGS) -x assembler-with-cpp -c $< -o $@)
 
-$(USER_CRT0): $(CRT0_SRC)
+$(USER_CRT0): $(CRT0_SRC) $(USER_CONFIG_H)
 	@mkdir -p $(dir $@)
 	@echo "  AS      $<"
 	@$(USER_CC) $(USER_CFLAGS) -x assembler-with-cpp -c $< -o $@
 	@$(call record-cmd,$(USER_CC) $(USER_CFLAGS) -x assembler-with-cpp -c $< -o $@)
 
-$(NEWLIB_CRT0): $(CRT0_SRC)
+$(NEWLIB_CRT0): $(CRT0_SRC) $(USER_CONFIG_H)
 	$(call check-newlib-toolchain)
 	@mkdir -p $(dir $@)
 	@echo "  AS[nl]  $<"
@@ -275,11 +305,13 @@ LVGL_SRCS    := $(shell find $(LVGL_DIR)/src -name '*.c' \
                   -not -path '$(LVGL_DIR)/src/libs/*' 2>/dev/null) \
                 lib/liblvgl/src/lv_os_zuzu.c
 LVGL_OBJS    := $(patsubst %.c,$(O)/user/lvgl/%.o,$(LVGL_SRCS))
-LVGL_CFLAGS  := $(filter-out -Wall -Wextra -Wshadow,$(USER_CFLAGS)) -w \
+LVGL_CFLAGS   = $(filter-out -Wall -Wextra -Wshadow,$(USER_CFLAGS)) -w \
                 -I$(LVGL_DIR) -I$(LVGL_DIR)/src/osal -DLV_CONF_PATH='"lv_conf.h"'
 LVGL_ARCHIVE := $(O)/user/liblvgl.a
 
-$(LVGL_OBJS): $(O)/user/lvgl/%.o: %.c $(FLAGS_STAMP) $(KCONFIG_AUTOCONF) lib/liblvgl/include/lv_conf.h
+$(LVGL_OBJS): OBJ_LIB_INC := $(call lib-inc,$(call lib-closure,lvgl))
+
+$(LVGL_OBJS): $(O)/user/lvgl/%.o: %.c $(FLAGS_STAMP) $(USER_CONFIG_H) lib/liblvgl/include/lv_conf.h
 	@test -d $(LVGL_DIR)/src || { echo "  ERROR   $(LVGL_DIR) is empty: git submodule update --init $(LVGL_DIR)"; exit 1; }
 	@mkdir -p $(dir $@)
 	@echo "  CC      $<"

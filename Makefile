@@ -410,6 +410,36 @@ hal-check:
 	fi; \
 	echo "  HAL     clean"
 
+# Fails on includes that cross the kernel/user boundary. The kernel sees abi/,
+# common/, klib/ and its own trees; userspace sees abi/, common/ and lib/. abi/
+# and common/ are seen by both, so they may name neither side's headers (the
+# libc-shaped names they use, such as string.h, are provided by each side).
+# The include paths themselves are checked too, so a stray -I cannot hide a leak.
+SEP_KERNEL_DIRS = core drivers kernel klib arch bsp
+SEP_USER_DIRS   = lib user
+SEP_SHARED_DIRS = abi common
+SEP_USER_NS     = \#include [<"](ztask|net|fs|dev|util|zgfx)/|\#include <zuzu/(zuzu|msg|service|shm_ring|pipe|stdio_core|stdio_redir|tty|sbrk|uptime)\.h>
+SEP_LIBC_NS     = \#include <(lv_conf|malloc|stdio|ctype|math|inttypes|dirent|termios|syslog|newlib_compat)\.h>
+SEP_KERNEL_NS   = \#include [<"](core|kernel|drivers|klib|generated|config|arch|arch_impl)/
+SEP_SCAN        = grep -rnE --include='*.c' --include='*.h' --include='*.S'
+
+.PHONY: sep-check
+sep-check:
+	@fail=0; \
+	hits=$$($(SEP_SCAN) '$(SEP_USER_NS)|$(SEP_LIBC_NS)' $(SEP_KERNEL_DIRS)); \
+	if [ -n "$$hits" ]; then echo "  SEP     kernel includes userspace headers:"; echo "$$hits"; fail=1; fi; \
+	hits=$$($(SEP_SCAN) '$(SEP_KERNEL_NS)' $(SEP_USER_DIRS)); \
+	if [ -n "$$hits" ]; then echo "  SEP     userspace includes kernel headers:"; echo "$$hits"; fail=1; fi; \
+	hits=$$($(SEP_SCAN) '$(SEP_USER_NS)|$(SEP_KERNEL_NS)' $(SEP_SHARED_DIRS)); \
+	if [ -n "$$hits" ]; then echo "  SEP     abi/ or common/ includes one side's headers:"; echo "$$hits"; fail=1; fi; \
+	for f in $(filter -I%,$(INCLUDES)); do case "$$f" in -Ilib/*) \
+	    echo "  SEP     kernel include path has $$f"; fail=1;; esac; done; \
+	for f in $(filter -I%,$(USER_CFLAGS) $(NEWLIB_USER_CFLAGS)); do case "$$f" in -I.|-Iklib/*|-Iarch/*|-Ikernel*|-Icore*) \
+	    echo "  SEP     user include path has $$f"; fail=1;; esac; done; \
+	if printf '%s\n' $(USER_CFLAGS) $(NEWLIB_USER_CFLAGS) | grep -q autoconf.h; then \
+	    echo "  SEP     user flags include the kernel's autoconf.h"; fail=1; fi; \
+	[ $$fail -eq 0 ] && echo "  SEP     clean"; exit $$fail
+
 # Strict documentation gate (see docs/Doxyfile, docs/doc-scope). doc-check
 # holds every path listed in docs/doc-scope to the rules; doc-report shows what
 # is left for one path without it being in scope yet.
@@ -498,6 +528,7 @@ help:
 	@echo '  dump                objdump -D to $(O)/zuzu.dump'
 	@echo '  analyze             clean rebuild under -fanalyzer'
 	@echo '  hal-check           fail if arch code leaks into kernel/ core/ klib/ drivers/'
+	@echo '  sep-check           fail on includes that cross the kernel/user boundary'
 	@echo '  doc-check           strict docs over docs/doc-scope (@file, doxygen, clang)'
 	@echo '  doc-report DIR=p    the same checks for one path, not yet in scope'
 	@echo '  docs-site           regenerate zuzu-docs pages into DOCS_OUT (../zuzu-docs)'
