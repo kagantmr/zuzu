@@ -6,7 +6,32 @@ zuzu is a education/learning microkernel written from scratch in C and ARM assem
 
 This repository is the kernel and its SDK (`abi/`, `common/`). zuzuOS lives in
 [kagantmr/zuzuos](https://github.com/kagantmr/zuzuos), which carries zuzu as a submodule.
-Here, `make smoke` boots the kernel with `tests/init`, a minimal root service.
+
+## Build
+
+Needs CMake 3.31+, Ninja, Python 3 (`pip install -r requirements.txt`), and an
+`arm-none-eabi-` or `aarch64-none-elf-` GCC. There is one preset per board:
+
+```bash
+cmake --list-presets
+```
+
+```bash
+cmake --preset arm-vexpress-a15
+```
+
+```bash
+cmake --build --preset arm-vexpress-a15
+```
+
+```bash
+cmake --build --preset arm-vexpress-a15 --target smoke
+```
+
+`smoke` boots the kernel under QEMU with `tests/init`, a minimal root service.
+Other targets: `run`, `debug`, `menuconfig`, `hal-check`, `sep-check`,
+`doc-check`, `analyze`, `bootfs` (Pi 4). `cmake --install build/<preset> --prefix <dir>`
+installs the kernel SDK that zuzuOS builds against.
 
 ## About
 
