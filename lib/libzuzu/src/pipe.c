@@ -5,8 +5,7 @@
  */
 
 #include <stdbool.h>
-#include <string.h>
-#include <util/pipe.h>
+#include <zuzu/pipe.h>
 #include <zuzu/uptime.h>
 
 /** @brief Highest event bit a pipe may use. Bit 31 is reserved by the kernel. */
@@ -142,7 +141,7 @@ static bool DeadlineLeft(const Deadline *d, Duration *left)
  */
 static void ForgetEnd(PipeEnd *e)
 {
-    memset(e, 0, sizeof(*e));
+    __builtin_memset(e, 0, sizeof(*e));
     e->mem = -1;
     e->event = -1;
     e->kick = -1;
@@ -231,7 +230,7 @@ Err CreatePipe(size_t size, PipeEnd *w, PipeEnd *r)
             MapEnd(w, PIPE_WRITER, mem, event, size, PIPE_DEFAULT_DATA_BIT, PIPE_DEFAULT_SPACE_BIT);
     if (rc == ZUZU_OK) {
         ShmRingInit(&w->shm->ring, (uint32_t)size);
-        memset(&w->shm->ctl, 0, sizeof(w->shm->ctl));
+        __builtin_memset(&w->shm->ctl, 0, sizeof(w->shm->ctl));
         rc = MapEnd(r, PIPE_READER, mem2, event2, size, PIPE_DEFAULT_DATA_BIT,
                     PIPE_DEFAULT_SPACE_BIT);
         if (rc != ZUZU_OK)

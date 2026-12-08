@@ -2,7 +2,7 @@
 #include "ps2dec.h"
 #include <dev/devm.h>
 #include <dev/keymap.h>
-#include <dev/tty.h>
+#include <zuzu/tty.h>
 #include <util/log.h>
 #include <zuzu/shm_ring.h>
 #include <zuzu/service.h>

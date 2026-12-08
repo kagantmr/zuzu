@@ -169,6 +169,8 @@ void LogWrite(LogLevel level, const char *tag, const char *fmt, ...)
     unsigned long long ticks = (unsigned long long)UptimeMs();
 
     char line_buf[256];
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wformat-truncation"
     if (safe_tag[0] != '\0') {
         (void)snprintf(line_buf, sizeof(line_buf), "%s[%6llu %-5s]" ANSI_RESET " (%s) %s",
                        lvl_style, ticks, lvl_label, safe_tag, text);
@@ -176,6 +178,7 @@ void LogWrite(LogLevel level, const char *tag, const char *fmt, ...)
         (void)snprintf(line_buf, sizeof(line_buf), "%s[%6llu %-5s]" ANSI_RESET " %s", lvl_style,
                        ticks, lvl_label, text);
     }
+#pragma GCC diagnostic pop
 
     printf("%s\n", line_buf);
 }

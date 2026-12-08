@@ -1,5 +1,5 @@
 #include "fbcons.h"
-#include <dev/tty.h>
+#include <zuzu/tty.h>
 #include <zuzu/service.h>
 #include <zuzu/shm_ring.h>
 #include <zuzu/zuzu.h>

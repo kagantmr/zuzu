@@ -8,7 +8,7 @@
 #ifndef UTIL_STDIO_REDIR_H
 #define UTIL_STDIO_REDIR_H
 
-#include <util/pipe.h>
+#include <zuzu/pipe.h>
 
 #ifdef __cplusplus
 extern "C" {

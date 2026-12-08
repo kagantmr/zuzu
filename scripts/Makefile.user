@@ -45,7 +45,9 @@ endef
 # A program is any user/<group>/<prog>/ with a build.mk declaring:
 #   prog-y    := <name>        ELF/initrd name (defaults to the directory name)
 #   prog-tier := zcrt|newlib   which libc it links against
-#   prog-libs := <name> ...    third-party archives to link (zcrt tier): lvgl
+#   prog-libs := <name> ...    libraries it uses: ztask net fs dev util, and
+#                              lvgl (zcrt tier). libc and libzuzu are implied.
+#                              EXT programs that declare none get every zuzu library.
 # or, for a static archive:
 #   lib-y     := <name>
 #
@@ -68,7 +70,7 @@ _prog := $$(if $$(prog-y),$$(prog-y),$$(notdir $(1)))
 USER_PROGS += $$(_prog)
 USER_DIR_$$(_prog) := $(1)
 USER_TIER_$$(_prog) := $$(if $$(prog-tier),$$(prog-tier),zcrt)
-USER_LIBS_$$(_prog) := $$(prog-libs)
+USER_LIBS_$$(_prog) := $$(or $$(prog-libs),$$(if $$(filter $(EXT)/%,$(1)),$$(ZUZU_LIBS)))
 endif
 endef
 
@@ -121,30 +123,54 @@ BOARD_PROGS   := $(sort $(BOOT_PROGS) $(SD_PROGS) $(SVC_PROGS))
 USER_APP_OBJS := $(foreach p,$(BOARD_PROGS),$(USER_$(p)_OBJS))
 LIB_PROG_OBJS := $(foreach p,$(LIB_PROGS),$(USER_$(p)_OBJS))
 
-ZCRT_LIB_DIRS := lib/libzuzu lib/libc lib/libztask lib/libnet lib/libfs lib/libdev lib/libutil
-ZCRT_CSRCS := $(wildcard klib/*.c) $(wildcard klib/$(ARCH)/*.c) $(wildcard common/src/*.c) \
-              $(shell find $(addsuffix /src,$(ZCRT_LIB_DIRS)) -name '*.c')
-ZCRT_SSRCS := $(wildcard klib/$(ARCH)/*.S)
-ZCRT_SRCS  := $(ZCRT_CSRCS) $(ZCRT_SSRCS)
-ZCRT_OBJS  := $(patsubst %.c,$(O)/user/zcrt/%.o,$(ZCRT_CSRCS)) \
-              $(patsubst %.S,$(O)/user/zcrt/%.o,$(ZCRT_SSRCS))
+# ---- libraries ----------------------------------------------------------------
+# One archive per lib/lib<name>/. libzuzu and libc are under every zlibc program;
+# libzuzu and libposix are under every newlib one. The zuzu libraries (ZUZU_LIBS)
+# are built once per libc, so an archive is always compiled against the libc
+# headers of the programs that link it. A program lists the zuzu libraries it
+# uses in prog-libs; LIB_DEPS_<name> pulls in what those need in turn.
+ZUZU_LIBS := ztask net fs dev util
+LIB_DEPS_util  := dev
+LIB_DEPS_lvgl  := ztask
+LIB_DEPS_posix := fs util
 
-ZCRT_ARCHIVE = $(O)/user/libc.a
+lib-closure = $(sort $(1) $(foreach l,$(1),$(call lib-closure,$(LIB_DEPS_$(l)))))
 
-# Headers an on-device compiler sees: the ABI, common headers and every zlibc library.
+LIB_SRCS_zuzu  := $(wildcard lib/libzuzu/src/*.c)
+LIB_SRCS_c     := $(wildcard lib/libc/src/*.c) $(wildcard common/src/*.c) \
+                  $(wildcard klib/*.c) $(wildcard klib/$(ARCH)/*.c) $(wildcard klib/$(ARCH)/*.S)
+LIB_SRCS_posix := $(wildcard lib/libposix/src/*.c)
+$(foreach l,$(ZUZU_LIBS),$(eval LIB_SRCS_$(l) := $(shell find lib/lib$(l)/src -name '*.c' 2>/dev/null)))
+
+# spawn.c loads ZXF images through the zlibc allocator and is not built for newlib.
+LIB_FILTER_newlib := lib/libutil/src/spawn.c
+
+ZLIBC_LIBS  := zuzu c $(ZUZU_LIBS)
+NEWLIB_LIBS := zuzu posix $(ZUZU_LIBS)
+
+lib-archive = $(O)/user/$(1)/lib$(2).a
+lib-objs    = $(patsubst %,$(O)/user/$(1)/%.o,$(basename $(filter-out $(LIB_FILTER_$(1)),$(LIB_SRCS_$(2)))))
+
+define LIB_ARCHIVE
+$(call lib-archive,$(1),$(2)): $(call lib-objs,$(1),$(2))
+	@mkdir -p $$(dir $$@)
+	@echo "  AR      $$@"
+	@rm -f $$@
+	@$(USER_AR) rcs $$@ $$^
+endef
+$(foreach l,$(ZLIBC_LIBS),$(eval $(call LIB_ARCHIVE,zlibc,$(l))))
+$(foreach l,$(NEWLIB_LIBS),$(eval $(call LIB_ARCHIVE,newlib,$(l))))
+
+ZLIBC_LIB_OBJS  := $(foreach l,$(ZLIBC_LIBS),$(call lib-objs,zlibc,$(l)))
+NEWLIB_LIB_OBJS := $(foreach l,$(NEWLIB_LIBS),$(call lib-objs,newlib,$(l)))
+
+ZCRT_ARCHIVE = $(call lib-archive,zlibc,c)
+
+# Libraries an on-device compiler links against, and the headers it sees.
+SYSROOT_LIB_ARCHIVES := $(foreach l,$(ZLIBC_LIBS),$(call lib-archive,zlibc,$(l)))
 SYSROOT_INCLUDE_DIRS := abi/include abi/arch/$(ARCH)/include common/include \
-                        common/arch/$(ARCH)/include $(addsuffix /include,$(ZCRT_LIB_DIRS))
-$(ZCRT_ARCHIVE): $(ZCRT_OBJS)
-	@mkdir -p $(dir $@)
-	@echo "  AR      $@"
-	@rm -f $@
-	@$(USER_AR) rcs $@ $(ZCRT_OBJS)
-
-NEWLIB_ZCRT_SRCS := $(filter-out lib/libutil/src/spawn.c,$(shell find lib/libztask/src lib/libnet/src lib/libfs/src lib/libutil/src -name '*.c')) \
-                     lib/libzuzu/src/service.c lib/libzuzu/src/shm_ring.c lib/libzuzu/src/sbrk.c
-NEWLIB_ZCRT_OBJS := $(patsubst %.c,$(O)/user/zcrt/%.o,$(NEWLIB_ZCRT_SRCS))
-NEWLIB_STUB_SRCS := $(wildcard lib/libposix/src/*.c)
-NEWLIB_STUB_OBJS := $(patsubst lib/%.c,$(O)/lib/%.o,$(NEWLIB_STUB_SRCS))
+                        common/arch/$(ARCH)/include \
+                        $(foreach l,$(ZLIBC_LIBS),lib/lib$(l)/include)
 
 CRT0_SRC              = lib/libzuzu/src/arch/$(ARCH)/crt0.S
 USER_CRT0             = $(O)/user/crt0.o
@@ -157,10 +183,10 @@ SD_LIB_ARCHIVES       = $(SD_LIBS:%=$(O)/user/lib/%.a)
 ALL_USER_ELFS = $(BOARD_PROGS:%=$(O)/user/%.elf)
 
 USER_DEPS = $(USER_CRT0:.o=.d) $(NEWLIB_CRT0:.o=.d) $(USER_APP_OBJS:.o=.d) \
-            $(LIB_PROG_OBJS:.o=.d) $(ZCRT_OBJS:.o=.d) $(NEWLIB_STUB_OBJS:.o=.d) \
+            $(LIB_PROG_OBJS:.o=.d) $(ZLIBC_LIB_OBJS:.o=.d) $(NEWLIB_LIB_OBJS:.o=.d) \
             $(LVGL_OBJS:.o=.d)
 
-.SECONDARY: $(USER_APP_OBJS) $(LIB_PROG_OBJS) $(ZCRT_OBJS)
+.SECONDARY: $(USER_APP_OBJS) $(LIB_PROG_OBJS) $(ZLIBC_LIB_OBJS) $(NEWLIB_LIB_OBJS)
 
 # ---- compilation rules ------------------------------------------------------
 # This newlib build's own <dirent.h> hard #errors on this target (no host
@@ -202,26 +228,26 @@ $(O)/user/ext/%.o: $(EXT)/user/%.c $(FLAGS_STAMP) $(KCONFIG_AUTOCONF)
 	@$(call record-cmd,$(USER_CC) $(USER_CFLAGS) -c $< -o $@)
 endif
 
-$(O)/lib/libposix/src/%.o: lib/libposix/src/%.c $(FLAGS_STAMP) $(KCONFIG_AUTOCONF) $(NEWLIB_INC_STAMPS)
-	$(call check-newlib-toolchain)
-	@mkdir -p $(dir $@)
-	@echo "  CC[nl]  $<"
-	@$(NEWLIB_CC) $(NEWLIB_USER_CFLAGS_C) -c $< -o $@
-	@$(call record-cmd,$(NEWLIB_CC) $(NEWLIB_USER_CFLAGS_C) -c $< -o $@)
-
 $(O)/user/%.o: user/%.c $(FLAGS_STAMP) $(KCONFIG_AUTOCONF)
 	@mkdir -p $(dir $@)
 	@echo "  CC      $<"
 	@$(USER_CC) $(USER_CFLAGS) -c $< -o $@
 	@$(call record-cmd,$(USER_CC) $(USER_CFLAGS) -c $< -o $@)
 
-$(O)/user/zcrt/%.o: %.c $(FLAGS_STAMP) $(KCONFIG_AUTOCONF)
+$(O)/user/newlib/%.o: %.c $(FLAGS_STAMP) $(KCONFIG_AUTOCONF) $(NEWLIB_INC_STAMPS)
+	$(call check-newlib-toolchain)
+	@mkdir -p $(dir $@)
+	@echo "  CC[nl]  $<"
+	@$(NEWLIB_CC) $(NEWLIB_USER_CFLAGS_C) -c $< -o $@
+	@$(call record-cmd,$(NEWLIB_CC) $(NEWLIB_USER_CFLAGS_C) -c $< -o $@)
+
+$(O)/user/zlibc/%.o: %.c $(FLAGS_STAMP) $(KCONFIG_AUTOCONF)
 	@mkdir -p $(dir $@)
 	@echo "  CC      $<"
 	@$(USER_CC) $(USER_CFLAGS) -c $< -o $@
 	@$(call record-cmd,$(USER_CC) $(USER_CFLAGS) -c $< -o $@)
 
-$(O)/user/zcrt/%.o: %.S $(FLAGS_STAMP) $(KCONFIG_AUTOCONF)
+$(O)/user/zlibc/%.o: %.S $(FLAGS_STAMP) $(KCONFIG_AUTOCONF)
 	@mkdir -p $(dir $@)
 	@echo "  AS      $<"
 	@$(USER_CC) $(USER_CFLAGS) -x assembler-with-cpp -c $< -o $@
@@ -266,24 +292,32 @@ $(LVGL_ARCHIVE): $(LVGL_OBJS)
 	@rm -f $@
 	@$(USER_AR) rcs $@ $(LVGL_OBJS)
 
-USER_LIB_ARCHIVE_lvgl := $(LVGL_ARCHIVE)
+LIB_ARCHIVE_zlibc_lvgl := $(LVGL_ARCHIVE)
 
 # ---- user program link rules ------------------------------------------------
+# zlibc: the program's libraries (and their dependencies), then libc and libzuzu.
+# newlib: the same zuzu libraries, all of libposix (whole-archive, as its
+# syscall stubs were linked as objects before), then newlib's own libc. Each
+# set is one link group, since libc and the libraries below it call each other.
+lib-path = $(or $(LIB_ARCHIVE_$(1)_$(2)),$(call lib-archive,$(1),$(2)))
+zlibc-prog-archives  = $(foreach l,$(call lib-closure,$(USER_LIBS_$(1))) c zuzu,$(call lib-path,zlibc,$(l)))
+newlib-prog-archives = $(foreach l,$(filter-out posix,$(call lib-closure,$(USER_LIBS_$(1)) posix)) zuzu,$(call lib-path,newlib,$(l)))
+
 define LINK_USER_PROG
-$(O)/user/$(1).elf: $$(USER_$(1)_OBJS) $(USER_CRT0) $$(foreach l,$$(USER_LIBS_$(1)),$$(USER_LIB_ARCHIVE_$$(l))) $(ZCRT_ARCHIVE) user/user.ld
+$(O)/user/$(1).elf: $$(USER_$(1)_OBJS) $(USER_CRT0) $(call zlibc-prog-archives,$(1)) user/user.ld
 	@mkdir -p $$(dir $$@)
 	@echo "  LD      $$@"
-	@$(USER_LD) $(USER_LDFLAGS) $(USER_CRT0) $$(USER_$(1)_OBJS) $$(foreach l,$$(USER_LIBS_$(1)),$$(USER_LIB_ARCHIVE_$$(l))) $(ZCRT_ARCHIVE) $(USER_LIBGCC) -o $$@
+	@$(USER_LD) $(USER_LDFLAGS) $(USER_CRT0) $$(USER_$(1)_OBJS) -Wl,--start-group $(call zlibc-prog-archives,$(1)) -Wl,--end-group $(USER_LIBGCC) -o $$@
 endef
 
 $(foreach p,$(filter $(ZCRT_PROGS),$(BOARD_PROGS)),$(eval $(call LINK_USER_PROG,$(p))))
 
 define LINK_NEWLIB_PROG
-$(O)/user/$(1).elf: $$(USER_$(1)_OBJS) $(NEWLIB_CRT0) $(NEWLIB_STUB_OBJS) $(NEWLIB_ZCRT_OBJS) user/user.ld
+$(O)/user/$(1).elf: $$(USER_$(1)_OBJS) $(NEWLIB_CRT0) $(call lib-archive,newlib,posix) $(call newlib-prog-archives,$(1)) user/user.ld
 	$$(call check-newlib-toolchain)
 	@mkdir -p $$(dir $$@)
 	@echo "  LD[nl]  $$@"
-	@$(NEWLIB_LD) $(NEWLIB_USER_LDFLAGS) $(NEWLIB_CRT0) $$(USER_$(1)_OBJS) $(NEWLIB_STUB_OBJS) $(NEWLIB_ZCRT_OBJS) -o $$@
+	@$(NEWLIB_LD) $(NEWLIB_USER_LDFLAGS) $(NEWLIB_CRT0) $$(USER_$(1)_OBJS) -Wl,--whole-archive $(call lib-archive,newlib,posix) -Wl,--no-whole-archive -Wl,--start-group $(call newlib-prog-archives,$(1)) -lc -Wl,--end-group -o $$@
 endef
 
 $(foreach p,$(filter $(NEWLIB_PROGS),$(BOARD_PROGS)),$(eval $(call LINK_NEWLIB_PROG,$(p))))

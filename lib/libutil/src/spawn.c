@@ -6,7 +6,7 @@
 #include <elf.h>
 #include <stdbool.h>
 #include <util/spawn.h>
-#include <util/stdio_redir.h>
+#include <zuzu/stdio_redir.h>
 #include <zuzu/tls.h>
 #include <zxf.h>
 #include <zuzu/err.h>

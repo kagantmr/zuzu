@@ -1,6 +1,6 @@
 #include "pl011drv.h"
 #include <dev/devm.h>
-#include <dev/tty.h>
+#include <zuzu/tty.h>
 #include <string.h>
 #include <zuzu/msg.h>
 #include <zuzu/shm_ring.h>

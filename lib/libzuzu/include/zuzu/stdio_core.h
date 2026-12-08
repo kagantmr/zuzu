@@ -12,11 +12,11 @@
 #ifndef UTIL_STDIO_CORE_H
 #define UTIL_STDIO_CORE_H
 
-#include <dev/tty.h>
+#include <zuzu/tty.h>
 #include <stdbool.h>
 #include <stddef.h>
-#include <util/pipe.h>
-#include <util/stdio_redir.h>
+#include <zuzu/pipe.h>
+#include <zuzu/stdio_redir.h>
 
 #ifdef __cplusplus
 extern "C" {

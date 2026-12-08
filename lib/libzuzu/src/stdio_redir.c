@@ -5,7 +5,7 @@
  */
 
 #include <stdbool.h>
-#include <util/stdio_redir.h>
+#include <zuzu/stdio_redir.h>
 #include <zuzu/zuzu.h>
 
 /** @brief Perms the child gets on the page of a redirected end. */

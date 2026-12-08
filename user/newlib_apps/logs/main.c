@@ -1,8 +1,9 @@
 #include <dev/log.h>
+#include <util/log.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <util/stdio_core.h>
+#include <zuzu/stdio_core.h>
 #include <zuzu/service.h>
 
 /** @brief Set by ^C. */

@@ -16,8 +16,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <zuzu/types.h>
-#include <util/log.h>
-#include <util/pipe.h>
+#include <zuzu/pipe.h>
 #include <zuzu/err.h>
 #include <zuzu/msg.h>
 #include <zuzu/service.h>

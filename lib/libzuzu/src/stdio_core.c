@@ -4,8 +4,7 @@
  * @brief Standard input, output and error as pipes.
  */
 
-#include <string.h>
-#include <util/stdio_core.h>
+#include <zuzu/stdio_core.h>
 #include <zuzu/err.h>
 #include <zuzu/service.h>
 #include <zuzu/zuzu.h>
@@ -101,11 +100,11 @@ void StdioCloseTty(void) { Disconnect(); }
 
 int StdioRouteTty(const char *alias)
 {
-    if (!alias || strlen(alias) >= TTY_NAME_MAX)
+    if (!alias || __builtin_strlen(alias) >= TTY_NAME_MAX)
         return -1;
 
     Disconnect();
-    strcpy(g_alias, alias);
+    __builtin_strcpy(g_alias, alias);
     g_state = STDIO_IDLE;
     return StdioOpenTty();
 }

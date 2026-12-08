@@ -12,7 +12,7 @@
 #include <string.h>
 #include <util/imgcache.h>
 #include <util/path.h>
-#include <util/pipe.h>
+#include <zuzu/pipe.h>
 #include <util/spawn.h>
 #include <zuzu/err.h>
 #include <zuzu/zuzu.h>

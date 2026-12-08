@@ -22,13 +22,14 @@
 #include <bitmap.h>
 #include <dev/devm.h>
 #include <dev/log.h>
+#include <util/log.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdatomic.h>
 #include <string.h>
 #include <ztask/primitives.h>
 #include <zuzu/msg.h>
-#include <util/pipe.h>
+#include <zuzu/pipe.h>
 #include <zuzu/tls.h>
 #include <zuzu/err.h>
 #include <zuzu/service.h>

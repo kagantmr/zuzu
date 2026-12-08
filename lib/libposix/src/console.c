@@ -1,5 +1,5 @@
-#include <dev/tty.h>
-#include <util/stdio_core.h>
+#include <zuzu/tty.h>
+#include <zuzu/stdio_core.h>
 #include <errno.h>
 #include <stdarg.h>
 #include <string.h>

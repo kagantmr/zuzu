@@ -1,6 +1,7 @@
 #include "rootsvc.h"
 #include <cpio.h>
 #include <dev/log.h>
+#include <util/log.h>
 #include <fs/fsd_client.h>
 #include <stdio.h>
 #include <string.h>

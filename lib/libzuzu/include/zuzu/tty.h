@@ -29,10 +29,9 @@ extern "C" {
 
 #include <stdbool.h>
 #include <stdint.h>
-#include <string.h>
 #include <zuzu/types.h>
 #include <zuzu/msg.h>
-#include <util/pipe.h>
+#include <zuzu/pipe.h>
 #include <zuzu/shm_ring.h>
 #include <zuzu/err.h>
 #include <zuzu/zuzu.h>
@@ -284,7 +283,7 @@ static inline Err TtyCall(Handle tty_port, const void *req, uint32_t len, Handle
 static inline Err TtyClientConnectDir(Handle tty_port, uint32_t cmd, const char *alias,
                                       uint32_t dir, Handle my_event, uint32_t my_bit, TtyConn *c)
 {
-    memset(c, 0, sizeof(*c));
+    __builtin_memset(c, 0, sizeof(*c));
     c->live = -1;
     c->mem = CreateMem(1, 0);
     if (c->mem < 0)
@@ -306,7 +305,7 @@ static inline Err TtyClientConnectDir(Handle tty_port, uint32_t cmd, const char 
 
     TtyConnectRequest req = {.cmd = cmd, .dir = dir};
     if (alias)
-        strncpy(req.alias, alias, TTY_NAME_MAX - 1);
+        __builtin_strncpy(req.alias, alias, TTY_NAME_MAX - 1);
     Handle doorbell = -1;
     Err rc = TtyCall(tty_port, &req, sizeof(req), page, &doorbell);
     HandleClose(page);
@@ -314,7 +313,7 @@ static inline Err TtyClientConnectDir(Handle tty_port, uint32_t cmd, const char 
         rc = ERR_MALFORMED;
     TtyConnectReply rep;
     if (rc == ZUZU_OK)
-        memcpy(&rep, GetMessageBox(), sizeof(rep));
+        __builtin_memcpy(&rep, GetMessageBox(), sizeof(rep));
     if (rc != ZUZU_OK) {
         if (doorbell >= 0)
             HandleClose(doorbell);
@@ -399,7 +398,7 @@ static inline Err TtyClientGetMode(Handle tty_port, const TtyConn *c, uint32_t *
     if (rc != ZUZU_OK)
         return rc;
     TtyModeReply rep;
-    memcpy(&rep, GetMessageBox(), sizeof(rep));
+    __builtin_memcpy(&rep, GetMessageBox(), sizeof(rep));
     *flags = rep.flags;
     return rep.status;
 }
@@ -436,7 +435,7 @@ static inline Err TtyClientGetWinsz(Handle tty_port, const TtyConn *c, uint32_t 
     if (rc != ZUZU_OK)
         return rc;
     TtyWinszReply rep;
-    memcpy(&rep, GetMessageBox(), sizeof(rep));
+    __builtin_memcpy(&rep, GetMessageBox(), sizeof(rep));
     *cols = rep.cols;
     *rows = rep.rows;
     return rep.status;

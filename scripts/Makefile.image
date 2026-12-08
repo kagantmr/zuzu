@@ -60,7 +60,7 @@ SD_STAGE_DIR   ?= $(O)/sdcard
 .PHONY: sdimg sdimg-stage sdimg-clean sdimg-recreate
 
 sdimg-stage: $(SD_PROGS:%=$(O)/user/%.zxf) $(SVC_PROGS:%=$(O)/user/%.zxf) $(SVC_MANIFEST) \
-             $(SD_LIB_ARCHIVES) $(USER_CRT0) $(ZCRT_ARCHIVE)
+             $(SD_LIB_ARCHIVES) $(USER_CRT0) $(SYSROOT_LIB_ARCHIVES)
 	@rm -rf $(SD_STAGE_DIR)
 	@mkdir -p $(SD_STAGE_DIR)/bin $(SD_STAGE_DIR)/lib $(SD_STAGE_DIR)/include
 	@if [ -d "$(SD_ROOT_DIR)" ]; then \
@@ -88,8 +88,8 @@ sdimg-stage: $(SD_PROGS:%=$(O)/user/%.zxf) $(SVC_PROGS:%=$(O)/user/%.zxf) $(SVC_
 	@# System headers and runtime binaries staged for TCC.
 	@for d in $(SYSROOT_INCLUDE_DIRS); do cp -R $$d/. $(SD_STAGE_DIR)/include/; done
 	@cp $(USER_CRT0) $(SD_STAGE_DIR)/lib/crt0.o
-	@cp $(ZCRT_ARCHIVE) $(SD_STAGE_DIR)/lib/libc.a
-	@echo "  STAGE   include/ and lib/libc.a"
+	@cp $(SYSROOT_LIB_ARCHIVES) $(SD_STAGE_DIR)/lib/
+	@echo "  STAGE   include/ and $(notdir $(SYSROOT_LIB_ARCHIVES))"
 
 # Creates a FAT32 image ($(1)) from a staging directory ($(2)). macOS uses
 # hdiutil; everywhere else uses mkfs.fat + mtools (dosfstools/mtools).

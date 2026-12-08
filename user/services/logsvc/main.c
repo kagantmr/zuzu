@@ -1,4 +1,5 @@
 #include <dev/log.h>
+#include <util/log.h>
 #include <string.h>
 #include <zuzu/err.h>
 #include <zuzu/msg.h>

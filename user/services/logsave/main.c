@@ -1,4 +1,5 @@
 #include <dev/log.h>
+#include <util/log.h>
 #include <fs/fsd_client.h>
 #include <stdio.h>
 #include <stdlib.h>

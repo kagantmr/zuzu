@@ -1,4 +1,4 @@
-#include <dev/tty.h>
+#include <zuzu/tty.h>
 #include <string.h>
 #include <zuzu/msg.h>
 #include <zuzu/err.h>

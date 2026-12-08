@@ -10,7 +10,7 @@
 #include <unistd.h>
 #include <util/path.h>
 #include <util/log.h>
-#include <util/stdio_core.h>
+#include <zuzu/stdio_core.h>
 #include <zuzu/err.h>
 #include <zuzu/syspage.h>
 #include <zuzu/uptime.h>

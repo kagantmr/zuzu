@@ -13,7 +13,7 @@ extern "C" {
 #include <stddef.h>
 #include <stdint.h>
 #include <zuzu/types.h>
-#include <util/pipe.h>
+#include <zuzu/pipe.h>
 
 /**
  * @brief Starts a program from an image in memory.

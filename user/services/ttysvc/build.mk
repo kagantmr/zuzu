@@ -1,2 +1,2 @@
 prog-y    := ttysvc
-prog-tier := zcrt
+prog-tier := zcrtprog-libs := util

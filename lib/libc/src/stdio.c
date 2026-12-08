@@ -1,13 +1,12 @@
 #include <ctype.h>
-#include <dev/tty.h>
+#include <zuzu/tty.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <util/stdio_core.h>
+#include <zuzu/stdio_core.h>
 #include <zuzu/msg.h>
 #include <zuzu/err.h>
 #include <zuzu/service.h>
-#include <util/udbg.h>
 #include <zuzu/zuzu.h>
 
 #define STDIO_PRINTF_BUF_SIZE 1024
@@ -373,10 +372,8 @@ int vprintf(const char *format, va_list args)
     if (out_len >= sizeof(buf))
         out_len = sizeof(buf) - 1;
 
-    if (!StdioStream(1)) {
-        UserspaceDebugLog("%s", buf);
+    if (!StdioStream(1))
         return len;
-    }
     if (!StdioIsTty(1) || StdioMode() != TTY_MODE_RAW) {
         stdio_write(buf, out_len);
         return len;
