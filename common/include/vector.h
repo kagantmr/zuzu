@@ -15,15 +15,9 @@ extern "C" {
 #include <stdint.h>
 #include <string.h>
 
-#ifdef __ZUZU__
-#include "kernel/mm/alloc.h"
-/** @brief Allocates zeroed memory: KZAlloc() in the kernel, malloc() in userspace. */
-#define VEC_ALLOC(sz) KZAlloc(sz)
-/** @brief Frees memory from VEC_ALLOC(). */
-#define VEC_FREE(ptr) KFree(ptr)
-#else
+#ifndef VEC_ALLOC
 #include <malloc.h>
-/** @brief Allocates memory with malloc(). */
+/** @brief Allocates memory with malloc(); define it before including this header to use another allocator. */
 #define VEC_ALLOC(sz) malloc(sz)
 /** @brief Frees memory from VEC_ALLOC(). */
 #define VEC_FREE(ptr) free(ptr)

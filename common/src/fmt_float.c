@@ -3,7 +3,7 @@
  * @brief Floating-point conversions for vstrfmt(). linked into zcrt only.
  */
 
-#include "string.h"
+#include <string.h>
 
 /**
  * @brief Writes an unsigned integer in decimal.

@@ -3,7 +3,7 @@
  * @brief String and memory-block functions and the printf-style formatting core.
  */
 
-#include "string.h"
+#include <string.h>
 #include <stdint.h>
 
 size_t strlen(const char *s)

@@ -3,7 +3,7 @@
  * @brief ELF32 header validation and program header access.
  */
 
-#include "elf.h"
+#include <elf.h>
 #include <zuzu/arch/abi.h>
 #include <string.h>
 

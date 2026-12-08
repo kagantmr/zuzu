@@ -107,9 +107,12 @@ ABI_INCLUDES    = -Iabi/include -Iabi/arch/$(ARCH)/include
 COMMON_INCLUDES = -Icommon/include -Icommon/arch/$(ARCH)/include
 USER_LIB_NAMES  = libzuzu libc libztask libnet libfs libdev libutil liblvgl
 USER_LIB_INCLUDES = $(foreach l,$(USER_LIB_NAMES),-Ilib/$(l)/include)
-INCLUDES = -I. $(ABI_INCLUDES) $(COMMON_INCLUDES) $(USER_LIB_INCLUDES) \
-           -Iarch/include -Iarch/$(ARCH)/include \
-           $(if $(and $(EXT),$(wildcard $(EXT)/include/.)),-I$(EXT)/include)
+EXT_INCLUDES = $(if $(and $(EXT),$(wildcard $(EXT)/include/.)),-I$(EXT)/include)
+# The kernel sees klib's libc-shaped headers, never a user libc's.
+INCLUDES = -I. -Iklib/include $(ABI_INCLUDES) $(COMMON_INCLUDES) \
+           -Iarch/include -Iarch/$(ARCH)/include $(EXT_INCLUDES)
+USER_INCLUDES = -I. $(ABI_INCLUDES) $(COMMON_INCLUDES) $(USER_LIB_INCLUDES) \
+                -Iarch/include -Iarch/$(ARCH)/include $(EXT_INCLUDES)
 
 LTO_FLAG = $(if $(filter y,$(CONFIG_LTO)),-flto=auto)
 
@@ -284,11 +287,13 @@ KERNEL_LIBGCC = $(shell $(CC) $(CPUFLAGS) -print-libgcc-file-name)
 # scripts/Makefile.lib), not discovered on disk -- that is what lets a driver
 # or subsystem be selected rather than merely present.
 #
-# klib/ is the freestanding shared library: built here with kernel CFLAGS and
-# again into zcrt with USER_CFLAGS (Makefile.user). lib/ is userspace-only.
+# common/ holds the sources both sides need (string, snprintf, cpio, zxf, ...):
+# built here with kernel CFLAGS against klib/include, and again into the user
+# libc against its own headers (Makefile.user). klib/ is the kernel's headers.
+# lib/ is userspace-only.
 # Only the selected board's directory is read, so unselected boards never
 # contribute objects.
-KERNEL_MANIFEST_DIRS = core drivers kernel klib $(ARCH_DIR) $(BOARD_DIR) vendor/libfdt \
+KERNEL_MANIFEST_DIRS = core drivers kernel common $(ARCH_DIR) $(BOARD_DIR) vendor/libfdt \
                        $(if $(and $(EXT),$(wildcard $(EXT)/drivers/build.mk)),$(EXT)/drivers)
 
 # EXT sources are mapped to $(O)/ext/ so objects never land outside $(O),
@@ -393,7 +398,7 @@ analyze:
 # arch_impl/ or arch/$(ARCH)/ includes, coprocessor access. Device names are
 # fine (drivers/ is where they belong); per-arch subdirectories such as
 # klib/$(ARCH)/ are skipped.
-HAL_NEUTRAL_DIRS = kernel core klib drivers abi/include common/include
+HAL_NEUTRAL_DIRS = kernel core klib drivers abi/include common/include common/src
 HAL_LEAK_RE      = __asm__|asm[[:space:]]+volatile|<arch_impl/|arch/$(ARCH)/|p15,|mrc |mcr
 
 .PHONY: hal-check
@@ -412,7 +417,7 @@ DOC_SCOPE      = $(shell grep -vE '^[[:space:]]*(\#|$$)' docs/doc-scope 2>/dev/n
 DOC_GCC_ONLY   = -Wduplicated-cond -Wduplicated-branches -Wlogical-op -fanalyzer -MMD -MP -MD \
                  $(LTO_FLAG)
 DOC_KFLAGS     = $(filter-out $(DOC_GCC_ONLY),$(CFLAGS))
-DOC_UFLAGS     = -ffreestanding $(INCLUDES) -include $(KCONFIG_AUTOCONF) -DBOARD_LAYOUT_H='"$(BOARD_LAYOUT_H)"'
+DOC_UFLAGS     = -ffreestanding $(USER_INCLUDES) -include $(KCONFIG_AUTOCONF) -DBOARD_LAYOUT_H='"$(BOARD_LAYOUT_H)"'
 
 .PHONY: doc-check doc-report
 doc-check doc-report: $(KCONFIG_AUTOCONF)

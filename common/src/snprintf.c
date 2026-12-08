@@ -3,7 +3,7 @@
  * @brief Bounded formatted output, built on vstrfmt().
  */
 
-#include "string.h"
+#include <string.h>
 
 /** @brief Output state for snprintf_outc(). */
 typedef struct {

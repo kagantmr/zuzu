@@ -3,7 +3,7 @@
  * @brief Memory functions: memmove(), memcmp() and memchr().
  */
 
-#include "string.h"
+#include <string.h>
 #include <stdint.h>
 
 __attribute__((used)) void *memmove(void *dest, const void *src, size_t n)

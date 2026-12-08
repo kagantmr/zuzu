@@ -4,7 +4,7 @@
 USER_LIBGCC = $(shell $(USER_CC) $(CPUFLAGS) $(ARCH_USER_FP) -print-libgcc-file-name)
 
 USER_CFLAGS  = -ffreestanding -nostdlib -O$(CONFIG_USER_CC_OPT_LEVEL) -Wall -Wextra -Wshadow \
-               $(CPUFLAGS) $(INCLUDES) -MMD -MP -g $(ARCH_USER_FP) \
+               $(CPUFLAGS) $(USER_INCLUDES) -MMD -MP -g $(ARCH_USER_FP) \
                -include $(KCONFIG_AUTOCONF)
 USER_LDFLAGS = -nostdlib -Wl,-T,user/user.ld
 
@@ -138,7 +138,7 @@ lib-closure = $(sort $(1) $(foreach l,$(1),$(call lib-closure,$(LIB_DEPS_$(l))))
 
 LIB_SRCS_zuzu  := $(wildcard lib/libzuzu/src/*.c)
 LIB_SRCS_c     := $(wildcard lib/libc/src/*.c) $(wildcard common/src/*.c) \
-                  $(wildcard klib/*.c) $(wildcard klib/$(ARCH)/*.c) $(wildcard klib/$(ARCH)/*.S)
+                  $(wildcard common/arch/$(ARCH)/src/*.S)
 LIB_SRCS_posix := $(wildcard lib/libposix/src/*.c)
 $(foreach l,$(ZUZU_LIBS),$(eval LIB_SRCS_$(l) := $(shell find lib/lib$(l)/src -name '*.c' 2>/dev/null)))
 
