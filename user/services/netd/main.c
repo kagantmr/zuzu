@@ -1,7 +1,7 @@
 #include <dev/devm.h>
 #include <net/protocols/netd.h>
 #include <net/protocols/nic.h>
-#include <types.h>
+#include <zuzu/types.h>
 #include <util/log.h>
 #include <zuzu/service.h>
 #include <zuzu/zuzu.h>

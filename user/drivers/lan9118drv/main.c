@@ -6,7 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <types.h>
+#include <zuzu/types.h>
 #include <zuzu/msg.h>
 #include <util/devices.h>
 #include <util/log.h>

@@ -1,5 +1,5 @@
 #include "netrand.h"
-#include <arch/cycles.h>
+#include <cpu/cycles.h>
 
 // xorshift32 for TCP
 static uint32_t rng_state;

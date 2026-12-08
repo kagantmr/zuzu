@@ -4,7 +4,7 @@
 #include <net/packetring.h>
 #include <net/protocols/nic.h>
 #include <stdbool.h>
-#include <types.h>
+#include <zuzu/types.h>
 #include <zuzu/err.h>
 #include <zuzu/syspage.h>
 #include <zuzu/uptime.h>

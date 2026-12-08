@@ -5,7 +5,7 @@
 #include "../common/txframe.h"
 #include <convert.h>
 #include <net/packetring.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 #define ETH_TYPE_ARP 0x0806
 #define ETH_TYPE_IP 0x0800

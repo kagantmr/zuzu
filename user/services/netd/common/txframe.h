@@ -3,7 +3,7 @@
 
 #include "globals.h"
 #include <net/packetring.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 typedef struct {
     NicFrame *slot; /* reserved tx-ring slot (head not yet advanced) */

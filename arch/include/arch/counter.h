@@ -11,6 +11,6 @@
 /**
  * Include arch implementation. 
  */
-#include <arch_impl/counter.h>
+#include <cpu/counter.h>
 
 #endif // ARCH_COUNTER_H

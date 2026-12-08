@@ -4,7 +4,7 @@
  */
 
 #include "elf.h"
-#include <arch/abi.h>
+#include <zuzu/arch/abi.h>
 #include <string.h>
 
 uint32_t ElfValidate(const void *data, size_t size)

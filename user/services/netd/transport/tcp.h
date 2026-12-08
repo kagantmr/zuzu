@@ -3,7 +3,7 @@
 
 #include "../common/globals.h"
 #include "../common/timer.h"
-#include <types.h>
+#include <zuzu/types.h>
 
 typedef struct __attribute__((packed)) {
     NetPort src_port;

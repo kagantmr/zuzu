@@ -3,7 +3,7 @@
 
 #include "backend/backend.h"
 #include <stdbool.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 #define FSD_MAX_CLIENTS 32
 

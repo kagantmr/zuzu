@@ -2,7 +2,7 @@
 #define DHCP_H
 
 #include "../common/globals.h"
-#include <types.h>
+#include <zuzu/types.h>
 
 /* BOOTP/DHCP fixed header (RFC 2131). Options follow the magic cookie. */
 typedef struct {

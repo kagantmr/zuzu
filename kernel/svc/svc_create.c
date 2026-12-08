@@ -11,7 +11,7 @@
 #include "kernel/checkpoint/checkpoint.h"
 #include <arch/cache.h>
 #include <arch/regs.h>
-#include <types.h>
+#include <zuzu/types.h>
 #include <zuzu/err.h>
 
 /**

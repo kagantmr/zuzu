@@ -11,7 +11,7 @@
 #include <arch/mmu.h>
 #include <assert.h>
 #include <bitmap.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 /** @brief One bit per slot, set while the slot is in use. */
 static BitmapWord bitmap[BITMAP_WORDS(MAX_KSTACKS)];

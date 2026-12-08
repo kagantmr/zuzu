@@ -11,15 +11,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <zuzu/arch/regs.h>
 
-/** @brief One general-purpose register. */
-typedef int64_t Register;
-
-/** @brief printf conversion for a Register or an address: 16 upper-case hex digits. Pair with
- * REG_ARG(). */
-#define REG_FMT "%016llX"
-/** @brief Converts a Register or an address to the argument type REG_FMT expects. */
-#define REG_ARG(r) ((unsigned long long)(uint64_t)(r))
 
 /**
  * @brief Registers saved on exception entry: the trap frame.
@@ -126,17 +119,6 @@ static inline Register ArchCurrentFlags(void)
     return nzcv | daif | el | 1u;
 }
 
-/** @brief Number of general-purpose registers in TaskRegs (x0-x30). */
-#define ARCH_NUM_GP_REGS 31
-
-/** @brief A task's user registers, as TaskGetRegs() returns and TaskSetRegs() takes them. */
-typedef struct {
-    Register gp[ARCH_NUM_GP_REGS]; /**< x0-x30. */
-    Register sp;                   /**< User sp. */
-    Register lr;                   /**< User lr; the same as gp[30]. */
-    Register pc;                   /**< Address the task resumes at. */
-    Register flags;                /**< SPSR; only AARCH64_SPSR_USER_BITS can be set. */
-} TaskRegs;
 
 /** @brief SPSR mode field M[3:0] for EL0 (EL0t). */
 #define AARCH64_SPSR_MODE_EL0T 0x0u

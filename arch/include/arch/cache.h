@@ -8,7 +8,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 /**
  * @brief Clean the D-Cache range to the Point of Unity (PoU).

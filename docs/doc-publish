@@ -3,20 +3,23 @@
 # sync primitives, types.h/err.h/syspage.h their own pages, and every other
 # header a page under Reference > Libraries; arch/ headers go under
 # Internals > Arch layer.
-include/zuzu/zuzu.h
-include/zuzu/err.h
-include/zuzu/syspage.h
-include/svc_nums.h
-include/types.h
-include/sync/*.h
-include/util/*.h
-include/net/*.h
-include/net/protocols/*.h
-include/fs/*.h
-include/fs/protocols/*.h
-include/dev/*.h
-include/dev/protocols/*.h
-include/*.h
+lib/libzuzu/include/zuzu/*.h
+abi/include/zuzu/*.h
+abi/arch/arm/include/zuzu/arch/*.h
+common/include/*.h
+common/arch/arm/include/cpu/*.h
+lib/libztask/include/ztask/*.h
+lib/libutil/include/util/*.h
+lib/libnet/include/net/*.h
+lib/libnet/include/net/protocols/*.h
+lib/libfs/include/fs/*.h
+lib/libfs/include/fs/protocols/*.h
+lib/libdev/include/dev/*.h
+lib/libdev/include/dev/protocols/*.h
+lib/libc/include/*.h
+lib/libposix/include/*.h
+lib/libposix/include/sys/*.h
+lib/liblvgl/include/*.h
 arch/include/arch/*.h
 arch/arm/include/arch_impl/*.h
 arch/arm/include/gicv2.h

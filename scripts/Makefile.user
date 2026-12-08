@@ -18,13 +18,15 @@ endif
 NEWLIB_INC = build/newlib-include
 
 NEWLIB_USER_CFLAGS = -O$(CONFIG_USER_CC_OPT_LEVEL) -Wall -Wextra $(ARCH_USER_ISA) \
-                     $(CPUFLAGS) -I. -I$(NEWLIB_INC) -Iarch/include -Iarch/$(ARCH)/include \
-                     -idirafter include \
+                     $(CPUFLAGS) -I. -I$(NEWLIB_INC) $(ABI_INCLUDES) $(COMMON_INCLUDES) \
+                     -Iarch/include -Iarch/$(ARCH)/include \
+                     $(foreach l,libzuzu libztask libnet libfs libdev libutil libposix,-Ilib/$(l)/include) \
+                     -idirafter lib/libc/include \
                      -MD -MP -g $(ARCH_USER_FP) \
                      -include $(KCONFIG_AUTOCONF)
 
 NEWLIB_USER_CFLAGS_C = $(NEWLIB_USER_CFLAGS) \
-                        -include include/newlib_compat.h -DSSIZE_MAX=0x7fffffff
+                        -include lib/libposix/include/newlib_compat.h -DSSIZE_MAX=0x7fffffff
 
 NEWLIB_USER_LDFLAGS = -nostartfiles -Wl,-T,user/user.ld \
                       $(ARCH_USER_ISA) $(CPUFLAGS) $(ARCH_USER_FP)
@@ -119,26 +121,32 @@ BOARD_PROGS   := $(sort $(BOOT_PROGS) $(SD_PROGS) $(SVC_PROGS))
 USER_APP_OBJS := $(foreach p,$(BOARD_PROGS),$(USER_$(p)_OBJS))
 LIB_PROG_OBJS := $(foreach p,$(LIB_PROGS),$(USER_$(p)_OBJS))
 
-ZCRT_CSRCS := $(wildcard klib/*.c) $(wildcard klib/$(ARCH)/*.c) lib/malloc.c lib/stdio.c \
-              $(shell find include -name '*.c')
+ZCRT_LIB_DIRS := lib/libzuzu lib/libc lib/libztask lib/libnet lib/libfs lib/libdev lib/libutil
+ZCRT_CSRCS := $(wildcard klib/*.c) $(wildcard klib/$(ARCH)/*.c) $(wildcard common/src/*.c) \
+              $(shell find $(addsuffix /src,$(ZCRT_LIB_DIRS)) -name '*.c')
 ZCRT_SSRCS := $(wildcard klib/$(ARCH)/*.S)
 ZCRT_SRCS  := $(ZCRT_CSRCS) $(ZCRT_SSRCS)
 ZCRT_OBJS  := $(patsubst %.c,$(O)/user/zcrt/%.o,$(ZCRT_CSRCS)) \
               $(patsubst %.S,$(O)/user/zcrt/%.o,$(ZCRT_SSRCS))
 
 ZCRT_ARCHIVE = $(O)/user/libc.a
+
+# Headers an on-device compiler sees: the ABI, common headers and every zlibc library.
+SYSROOT_INCLUDE_DIRS := abi/include abi/arch/$(ARCH)/include common/include \
+                        common/arch/$(ARCH)/include $(addsuffix /include,$(ZCRT_LIB_DIRS))
 $(ZCRT_ARCHIVE): $(ZCRT_OBJS)
 	@mkdir -p $(dir $@)
 	@echo "  AR      $@"
 	@rm -f $@
 	@$(USER_AR) rcs $@ $(ZCRT_OBJS)
 
-NEWLIB_ZCRT_SRCS := $(filter-out include/util/spawn.c,$(shell find include/ztask include/net include/fs include/util -name '*.c')) \
-                     include/zuzu/service.c include/zuzu/shm_ring.c include/sbrk.c
+NEWLIB_ZCRT_SRCS := $(filter-out lib/libutil/src/spawn.c,$(shell find lib/libztask/src lib/libnet/src lib/libfs/src lib/libutil/src -name '*.c')) \
+                     lib/libzuzu/src/service.c lib/libzuzu/src/shm_ring.c lib/libzuzu/src/sbrk.c
 NEWLIB_ZCRT_OBJS := $(patsubst %.c,$(O)/user/zcrt/%.o,$(NEWLIB_ZCRT_SRCS))
-NEWLIB_STUB_SRCS := $(wildcard lib/posix/*.c)
+NEWLIB_STUB_SRCS := $(wildcard lib/libposix/src/*.c)
 NEWLIB_STUB_OBJS := $(patsubst lib/%.c,$(O)/lib/%.o,$(NEWLIB_STUB_SRCS))
 
+CRT0_SRC              = lib/libzuzu/src/arch/$(ARCH)/crt0.S
 USER_CRT0             = $(O)/user/crt0.o
 NEWLIB_CRT0           = $(O)/user/crt0-newlib.o
 BOOT_PROG_PACKED_ELFS = $(BOOT_PROGS:%=$(O)/user/%.stripped.elf)
@@ -155,25 +163,21 @@ USER_DEPS = $(USER_CRT0:.o=.d) $(NEWLIB_CRT0:.o=.d) $(USER_APP_OBJS:.o=.d) \
 .SECONDARY: $(USER_APP_OBJS) $(LIB_PROG_OBJS) $(ZCRT_OBJS)
 
 # ---- compilation rules ------------------------------------------------------
-$(NEWLIB_INC)/zuzu:
-	@mkdir -p $(NEWLIB_INC)
-	@ln -sfn ../../include/zuzu $(NEWLIB_INC)/zuzu
-
 # This newlib build's own <dirent.h> hard #errors on this target (no host
-# directory backend), so shadow it with our own (see lib/posix/dirent.c).
+# directory backend), so shadow it with our own (see lib/libposix/src/dirent.c).
 $(NEWLIB_INC)/dirent.h:
 	@mkdir -p $(NEWLIB_INC)
-	@ln -sfn ../../include/dirent.h $(NEWLIB_INC)/dirent.h
+	@ln -sfn ../../lib/libposix/include/dirent.h $(NEWLIB_INC)/dirent.h
 
 $(NEWLIB_INC)/termios.h:
 	@mkdir -p $(NEWLIB_INC)
-	@ln -sfn ../../include/termios.h $(NEWLIB_INC)/termios.h
+	@ln -sfn ../../lib/libposix/include/termios.h $(NEWLIB_INC)/termios.h
 
 $(NEWLIB_INC)/syslog.h:
 	@mkdir -p $(NEWLIB_INC)
-	@ln -sfn ../../include/syslog.h $(NEWLIB_INC)/syslog.h
+	@ln -sfn ../../lib/libposix/include/syslog.h $(NEWLIB_INC)/syslog.h
 
-NEWLIB_INC_STAMPS = $(NEWLIB_INC)/zuzu $(NEWLIB_INC)/dirent.h $(NEWLIB_INC)/termios.h \
+NEWLIB_INC_STAMPS = $(NEWLIB_INC)/dirent.h $(NEWLIB_INC)/termios.h \
                     $(NEWLIB_INC)/syslog.h
 
 $(O)/user/newlib_apps/%.o: user/newlib_apps/%.c $(FLAGS_STAMP) $(KCONFIG_AUTOCONF) $(NEWLIB_INC_STAMPS)
@@ -198,7 +202,7 @@ $(O)/user/ext/%.o: $(EXT)/user/%.c $(FLAGS_STAMP) $(KCONFIG_AUTOCONF)
 	@$(call record-cmd,$(USER_CC) $(USER_CFLAGS) -c $< -o $@)
 endif
 
-$(O)/lib/posix/%.o: lib/posix/%.c $(FLAGS_STAMP) $(KCONFIG_AUTOCONF) $(NEWLIB_INC_STAMPS)
+$(O)/lib/libposix/src/%.o: lib/libposix/src/%.c $(FLAGS_STAMP) $(KCONFIG_AUTOCONF) $(NEWLIB_INC_STAMPS)
 	$(call check-newlib-toolchain)
 	@mkdir -p $(dir $@)
 	@echo "  CC[nl]  $<"
@@ -223,13 +227,13 @@ $(O)/user/zcrt/%.o: %.S $(FLAGS_STAMP) $(KCONFIG_AUTOCONF)
 	@$(USER_CC) $(USER_CFLAGS) -x assembler-with-cpp -c $< -o $@
 	@$(call record-cmd,$(USER_CC) $(USER_CFLAGS) -x assembler-with-cpp -c $< -o $@)
 
-$(USER_CRT0): $(ARCH_DIR)/crt0.S
+$(USER_CRT0): $(CRT0_SRC)
 	@mkdir -p $(dir $@)
 	@echo "  AS      $<"
 	@$(USER_CC) $(USER_CFLAGS) -x assembler-with-cpp -c $< -o $@
 	@$(call record-cmd,$(USER_CC) $(USER_CFLAGS) -x assembler-with-cpp -c $< -o $@)
 
-$(NEWLIB_CRT0): $(ARCH_DIR)/crt0.S
+$(NEWLIB_CRT0): $(CRT0_SRC)
 	$(call check-newlib-toolchain)
 	@mkdir -p $(dir $@)
 	@echo "  AS[nl]  $<"
@@ -238,18 +242,18 @@ $(NEWLIB_CRT0): $(ARCH_DIR)/crt0.S
 
 # ---- LVGL (vendor/lvgl) -------------------------------------------------------
 # Built on demand: only programs that list `lvgl` in prog-libs depend on the
-# archive. lv_conf.h is ours (include/), the OS glue is lib/lvgl/.
+# archive. lv_conf.h and the OS glue are ours, in lib/liblvgl/.
 LVGL_DIR     := vendor/lvgl
 LVGL_SRCS    := $(shell find $(LVGL_DIR)/src -name '*.c' \
                   -not -path '$(LVGL_DIR)/src/drivers/*' \
                   -not -path '$(LVGL_DIR)/src/libs/*' 2>/dev/null) \
-                lib/lvgl/lv_os_zuzu.c
+                lib/liblvgl/src/lv_os_zuzu.c
 LVGL_OBJS    := $(patsubst %.c,$(O)/user/lvgl/%.o,$(LVGL_SRCS))
 LVGL_CFLAGS  := $(filter-out -Wall -Wextra -Wshadow,$(USER_CFLAGS)) -w \
                 -I$(LVGL_DIR) -I$(LVGL_DIR)/src/osal -DLV_CONF_PATH='"lv_conf.h"'
 LVGL_ARCHIVE := $(O)/user/liblvgl.a
 
-$(LVGL_OBJS): $(O)/user/lvgl/%.o: %.c $(FLAGS_STAMP) $(KCONFIG_AUTOCONF) include/lv_conf.h
+$(LVGL_OBJS): $(O)/user/lvgl/%.o: %.c $(FLAGS_STAMP) $(KCONFIG_AUTOCONF) lib/liblvgl/include/lv_conf.h
 	@test -d $(LVGL_DIR)/src || { echo "  ERROR   $(LVGL_DIR) is empty: git submodule update --init $(LVGL_DIR)"; exit 1; }
 	@mkdir -p $(dir $@)
 	@echo "  CC      $<"

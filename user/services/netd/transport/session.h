@@ -2,7 +2,7 @@
 #define NETD_SESSION_H
 
 #include <net/socket.h>
-#include <types.h>
+#include <zuzu/types.h>
 #include <zuzu/zuzu.h>
 #include <list.h>
 

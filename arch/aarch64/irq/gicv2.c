@@ -7,7 +7,7 @@
 #include <arch/barrier.h>
 #include <arch/irq.h>
 #include <stdbool.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 volatile uint32_t *gicd_base; /**< Mapped GIC distributor; NULL until GicInit(). */
 volatile uint32_t *gicc_base; /**< Mapped GIC CPU interface; NULL until GicInit(). */

@@ -6,7 +6,7 @@
 #ifndef KERNEL_LOADER_BOOT_PROGRAMS_H
 #define KERNEL_LOADER_BOOT_PROGRAMS_H
 
-#include "types.h"
+#include <zuzu/types.h>
 #include <stddef.h>
 
 /**

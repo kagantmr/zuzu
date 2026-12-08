@@ -8,7 +8,7 @@
 
 #include <arch/regs.h>
 #include <stdint.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 /**
  * @brief Initializes a task's execution context.

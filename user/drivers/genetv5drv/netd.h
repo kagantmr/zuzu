@@ -1,7 +1,7 @@
 #ifndef DRIVERS_GENETV5DRV_NETD_H
 #define DRIVERS_GENETV5DRV_NETD_H
 
-#include <types.h>
+#include <zuzu/types.h>
 
 /** @brief Create the shared packet rings and register with netd over the shared event. */
 Err ConnectToNetd(void);

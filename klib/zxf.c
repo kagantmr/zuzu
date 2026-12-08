@@ -3,11 +3,11 @@
  * @brief Validation of ZXF executable images.
  */
 
-#include <arch/abi.h>
+#include <zuzu/arch/abi.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
-#include <util/zxf.h>
+#include <zxf.h>
 
 /**
  * @brief Continues a CRC-32 (reflected, polynomial 0xEDB88320) over a buffer.

@@ -3,7 +3,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 #define MAX_COLS 128
 #define MAX_ROWS 64

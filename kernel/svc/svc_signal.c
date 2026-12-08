@@ -8,7 +8,7 @@
 #include "kernel/space/space.h"
 #include "svc.h"
 #include <arch/regs.h>
-#include <types.h>
+#include <zuzu/types.h>
 #include <zuzu/err.h>
 
 void SvcSignal(CpuState *frame)

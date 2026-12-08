@@ -103,7 +103,12 @@ IMG            = $(O)/zuzu.img
 
 # Board may override the arch-default cpu flags via CPUFLAGS_<board>.
 CPUFLAGS = $(if $(CPUFLAGS_$(BOARD)),$(CPUFLAGS_$(BOARD)),$(ARCH_CPUFLAGS))
-INCLUDES = -I. -Iinclude -Iarch/include -Iarch/$(ARCH)/include \
+ABI_INCLUDES    = -Iabi/include -Iabi/arch/$(ARCH)/include
+COMMON_INCLUDES = -Icommon/include -Icommon/arch/$(ARCH)/include
+USER_LIB_NAMES  = libzuzu libc libztask libnet libfs libdev libutil liblvgl
+USER_LIB_INCLUDES = $(foreach l,$(USER_LIB_NAMES),-Ilib/$(l)/include)
+INCLUDES = -I. $(ABI_INCLUDES) $(COMMON_INCLUDES) $(USER_LIB_INCLUDES) \
+           -Iarch/include -Iarch/$(ARCH)/include \
            $(if $(and $(EXT),$(wildcard $(EXT)/include/.)),-I$(EXT)/include)
 
 LTO_FLAG = $(if $(filter y,$(CONFIG_LTO)),-flto=auto)
@@ -388,7 +393,7 @@ analyze:
 # arch_impl/ or arch/$(ARCH)/ includes, coprocessor access. Device names are
 # fine (drivers/ is where they belong); per-arch subdirectories such as
 # klib/$(ARCH)/ are skipped.
-HAL_NEUTRAL_DIRS = kernel core klib drivers
+HAL_NEUTRAL_DIRS = kernel core klib drivers abi/include common/include
 HAL_LEAK_RE      = __asm__|asm[[:space:]]+volatile|<arch_impl/|arch/$(ARCH)/|p15,|mrc |mcr
 
 .PHONY: hal-check

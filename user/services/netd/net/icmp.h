@@ -3,7 +3,7 @@
 #define ICMP_H
 
 #include "../common/globals.h"
-#include <types.h>
+#include <zuzu/types.h>
 
 typedef struct __attribute__((packed)) {
     uint8_t type;

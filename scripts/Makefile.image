@@ -86,7 +86,7 @@ sdimg-stage: $(SD_PROGS:%=$(O)/user/%.zxf) $(SVC_PROGS:%=$(O)/user/%.zxf) $(SVC_
 		echo "  STAGE   lib/$$lib.a"; \
 	done
 	@# System headers and runtime binaries staged for TCC.
-	@cp -r include/* $(SD_STAGE_DIR)/include/
+	@for d in $(SYSROOT_INCLUDE_DIRS); do cp -R $$d/. $(SD_STAGE_DIR)/include/; done
 	@cp $(USER_CRT0) $(SD_STAGE_DIR)/lib/crt0.o
 	@cp $(ZCRT_ARCHIVE) $(SD_STAGE_DIR)/lib/libc.a
 	@echo "  STAGE   include/ and lib/libc.a"

@@ -1,7 +1,7 @@
 #ifndef VEXPRESS_A15_LAYOUT_H
 #define VEXPRESS_A15_LAYOUT_H
 
-#include <arch_impl/user_layout.h>
+#include <zuzu/arch/user_layout.h>
 
 /* Kernel physical/virtual split */
 #define KERNEL_PA_BASE 0x80000000UL

@@ -8,7 +8,7 @@
 #include "kernel/space/space.h"
 #include "svc.h"
 #include <arch/regs.h>
-#include <util/tls.h>
+#include <zuzu/tls.h>
 
 void SvcReply(CpuState *frame)
 {

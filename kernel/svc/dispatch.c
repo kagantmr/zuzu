@@ -8,7 +8,7 @@
 #include "kernel/bench.h"
 #include "kernel/space/space.h"
 #include "svc.h"
-#include "svc_nums.h"
+#include <zuzu/svc_nums.h>
 #include <compiler.h>
 
 /**

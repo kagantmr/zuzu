@@ -6,10 +6,10 @@
 #ifndef ARCH_AARCH64_IMPL_CPU_H
 #define ARCH_AARCH64_IMPL_CPU_H
 
-#include <arch_impl/sysreg.h>
+#include <cpu/sysreg.h>
 #include <stdbool.h>
 #include <stdint.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 /** @brief Masks IRQs on this CPU (msr daifset, #2). */
 static inline void ArchGlobalIrqDisable(void) { __asm__ volatile("msr daifset, #2" ::: "memory"); }

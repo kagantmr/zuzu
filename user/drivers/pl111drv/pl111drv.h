@@ -3,7 +3,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 typedef volatile uint32_t MMIORegister;
 

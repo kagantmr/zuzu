@@ -13,7 +13,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <types.h>
+#include <zuzu/types.h>
 #include <vector.h>
 #include BOARD_LAYOUT_H
 #include <arch/asid.h>

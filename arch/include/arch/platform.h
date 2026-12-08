@@ -6,7 +6,7 @@
 #ifndef ARCH_PLATFORM_H
 #define ARCH_PLATFORM_H
 
-#include <types.h>
+#include <zuzu/types.h>
 
 /** @brief Probes and starts the board's devices from the device tree. */
 void ArchPlatformInitDevices(void);

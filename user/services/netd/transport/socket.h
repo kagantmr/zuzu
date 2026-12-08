@@ -4,7 +4,7 @@
 #include "../common/globals.h"
 #include <net/socket.h>
 #include <list.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 #define SOCK_ACCEPT_MAX 16
 

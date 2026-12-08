@@ -8,7 +8,7 @@
 #define KERNEL_LBX_LBX_NODE_H
 
 #include <list.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 /** @brief What a step left to do. */
 typedef enum {

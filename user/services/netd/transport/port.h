@@ -3,7 +3,7 @@
 
 #include "../common/globals.h"
 #include <stdbool.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 /* Local UDP port allocator. Owns the namespace of source ports netd binds, so
    ephemeral clients (DNS) and protocol-mandated clients (DHCP's 68) never

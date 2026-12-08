@@ -18,7 +18,7 @@
 /* zztest reports through UserspaceDebugLog, which is off by default. */
 #define UDBG_ENABLED 1
 
-#include <arch/svc.h>
+#include <zuzu/arch/svc.h>
 #include <bitmap.h>
 #include <dev/devm.h>
 #include <dev/log.h>
@@ -29,7 +29,7 @@
 #include <ztask/primitives.h>
 #include <zuzu/msg.h>
 #include <util/pipe.h>
-#include <util/tls.h>
+#include <zuzu/tls.h>
 #include <zuzu/err.h>
 #include <zuzu/service.h>
 #include <zuzu/syspage.h>

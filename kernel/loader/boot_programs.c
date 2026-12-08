@@ -16,10 +16,10 @@
 #include "kernel/loader/boot_programs.h"
 #include "kernel/loader/initrd.h"
 #include "kernel/mm/alloc.h"
-#include "types.h"
+#include <zuzu/types.h>
 #include <snprintf.h>
 #include <string.h>
-#include <util/zxf.h>
+#include <zxf.h>
 #include <zuzu/bootinfo.h>
 #include <zuzu/user_layout.h>
 

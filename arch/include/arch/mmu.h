@@ -10,7 +10,7 @@
 #include <arch/asid.h>
 #include <stdbool.h>
 #include <stdint.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 
 /**

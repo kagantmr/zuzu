@@ -4,7 +4,9 @@ on:
   push:
     branches: [main]
     paths:
-      - "include/**"
+      - "abi/**"
+      - "common/**"
+      - "lib/**/include/**"
       - "arch/**/*.h"
       - "docs/Doxyfile"
       - "docs/groups.dox"

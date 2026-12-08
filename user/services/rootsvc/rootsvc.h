@@ -1,7 +1,7 @@
 #ifndef ROOTSVC_H
 #define ROOTSVC_H
 
-#include <types.h>
+#include <zuzu/types.h>
 #include <zuzu/bootinfo.h>
 
 /* Set once by main() before any service thread is spawned. */

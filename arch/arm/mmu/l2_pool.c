@@ -6,7 +6,7 @@
 #include "l2_pool.h"
 #include "kernel/mm/alloc.h"
 #include "kernel/mm/pmm/pmm.h"
-#include "types.h"
+#include <zuzu/types.h>
 #include <arch/mmu.h>
 #include <string.h>
 

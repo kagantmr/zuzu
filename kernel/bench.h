@@ -10,7 +10,7 @@
 
 #include <arch/cycles.h>
 #include <stdbool.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 /**
  * @brief Running statistics for one benchmarked code path, in cycles.

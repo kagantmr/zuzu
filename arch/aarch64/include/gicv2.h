@@ -7,7 +7,7 @@
 #define ARCH_AARCH64_GICV2_H
 
 #include <stdint.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 /** @brief Distributor control register. */
 #define GICD_CTLR 0x000

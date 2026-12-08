@@ -8,7 +8,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 /** @brief A page carved into L2 tables. */
 typedef struct L2PtPoolEntry {

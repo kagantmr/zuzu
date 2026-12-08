@@ -3,7 +3,7 @@
 #include <dev/protocols/fb.h>
 #include <dev/protocols/fbdrv.h>
 #include <string.h>
-#include <types.h>
+#include <zuzu/types.h>
 #include <zuzu/msg.h>
 #include <zuzu/service.h>
 #include <zuzu/zuzu.h>

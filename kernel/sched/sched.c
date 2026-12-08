@@ -17,7 +17,7 @@
 #include "kernel/bench.h"
 #include "kernel/mm/vmm/vmm.h"
 #include "kernel/clock.h"
-#include "types.h"
+#include <zuzu/types.h>
 #include <arch/cpu.h>
 #include <arch/timer.h>
 #include <assert.h>

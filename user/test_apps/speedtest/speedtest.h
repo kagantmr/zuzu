@@ -1,7 +1,7 @@
 #ifndef SPEEDTEST_H
 #define SPEEDTEST_H
 
-#include <arch/cycles.h>
+#include <cpu/cycles.h>
 #include <fs/fsd_client.h>
 #include <stdbool.h>
 #include <stdint.h>

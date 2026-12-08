@@ -6,7 +6,7 @@
 #include <string.h>
 #include <ztask/ztask.h>
 #include <util/spawn.h>
-#include <util/tls.h>
+#include <zuzu/tls.h>
 #include <zuzu/bootinfo.h>
 #include <zuzu/err.h>
 #include <zuzu/service.h>

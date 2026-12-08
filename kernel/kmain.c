@@ -24,9 +24,9 @@
 #include "kernel/lbx/lbx.h"
 #include "kernel/mm/pmm/pmm.h"
 #include "kernel/syspage.h"
-#include "types.h"
+#include <zuzu/types.h>
 #include <stdint.h>
-#include <util/zxf.h>
+#include <zxf.h>
 
 #define LOG_FMT(fmt) "(main) " fmt
 #include "core/log.h"

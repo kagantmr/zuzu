@@ -1,4 +1,4 @@
-#include <arch/barrier.h>
+#include <cpu/barrier.h>
 #include <dev/devm.h>
 #include <dev/protocols/mbox.h>
 #include <stdint.h>

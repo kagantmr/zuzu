@@ -3,10 +3,20 @@
 # -Wdocumentation must be clean. Add a directory or file once it fully passes
 # (`make doc-report DIR=<path>` shows what is left); never remove one.
 #
-# Goal: kernel/ core/ klib/ arch/ include/zuzu/ include/sync/ include/types.h
-#       include/svc_nums.h
+# Goal: kernel/ core/ klib/ arch/ abi/ common/ lib/
 
-include
+abi
+common
+lib/libzuzu
+lib/libc/include
+lib/libc/src/stdlib.c
+lib/libztask
+lib/libnet
+lib/libfs
+lib/libdev
+lib/libutil
+lib/libposix/include
+lib/liblvgl/include
 arch
 core
 kernel

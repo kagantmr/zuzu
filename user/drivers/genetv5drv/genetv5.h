@@ -1,7 +1,7 @@
 #ifndef USER_DRIVERS_GENETV5DRV_GENETV5DRV_H
 #define USER_DRIVERS_GENETV5DRV_GENETV5DRV_H
 
-#include <types.h>
+#include <zuzu/types.h>
 
 typedef struct {
     volatile uint32_t rev_ctrl;          /* 0x00 */

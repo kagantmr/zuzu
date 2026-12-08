@@ -64,11 +64,11 @@ fi
 for f in $files; do
     case "$f" in
     arch/include/*) ;;
-    arch/"$ARCH"/*) ;;
-    arch/*) continue ;;
+    arch/"$ARCH"/* | abi/arch/"$ARCH"/* | common/arch/"$ARCH"/*) ;;
+    arch/* | abi/arch/* | common/arch/*) continue ;;
     esac
     case "$f" in
-    include/*.c | include/*.h) flags_file=$uflags_file ;;
+    abi/* | common/* | lib/*) flags_file=$uflags_file ;;
     *.c) flags_file=$kflags_file ;;
     *) continue ;;
     esac

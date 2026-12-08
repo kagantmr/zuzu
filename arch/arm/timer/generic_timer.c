@@ -7,7 +7,7 @@
 #include <arch/irq.h>
 #include <arch/timer.h>
 #include <stdint.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 /**
  * @brief Reads the counter frequency (CNTFRQ).

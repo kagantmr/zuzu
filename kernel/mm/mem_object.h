@@ -8,7 +8,7 @@
 #include "kernel/mm/pmm/pmm.h"
 #include "kernel/mm/vmm/vmm.h"
 #include "kernel/lbx/lbx_node.h"
-#include <types.h>
+#include <zuzu/types.h>
 
 /** @brief Kind of backing store a MemObject describes. */
 typedef enum {

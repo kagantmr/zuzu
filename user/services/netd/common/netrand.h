@@ -2,7 +2,7 @@
 #define NETRAND_H
 
 #include "globals.h"
-#include <types.h>
+#include <zuzu/types.h>
 
 void NetRandInit(void);
 uint32_t NetRandU32(void);
