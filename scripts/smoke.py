@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Boot zuzu under QEMU, run zztest, exit nonzero on failure.
 
-Usage: smoke.py [--prompt-only] [--timeout S] -- <qemu command line>
+Usage: smoke.py [--prompt-only | --expect TEXT] [--timeout S] -- <qemu command line>
+
+--expect waits for TEXT on the console instead of the shell (kernel-only images).
 """
 
 import argparse
@@ -104,6 +106,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--prompt-only", action="store_true",
                     help="boot to the shell prompt and stop (boards without zztest)")
+    ap.add_argument("--expect", metavar="TEXT",
+                    help="wait for TEXT on the console and stop (no shell, no zztest)")
     ap.add_argument("--timeout", type=float, default=90.0)
     ap.add_argument("cmd", nargs=argparse.REMAINDER)
     args = ap.parse_args()
@@ -114,6 +118,10 @@ def main():
 
     con = Console(cmd)
     try:
+        if args.expect:
+            con.wait_for(args.expect.encode(), args.timeout)
+            print(f"\n[smoke] saw {args.expect!r}", file=sys.stderr)
+            return 0
         con.wait_for(PROMPT, args.timeout)
         if args.prompt_only:
             print("\n[smoke] reached shell prompt", file=sys.stderr)
