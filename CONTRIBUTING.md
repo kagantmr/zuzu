@@ -8,7 +8,7 @@ The project accepts LLM-aided contributions, but requires human supervision at a
 
 ## zuzuOS contributions
 
-Contributing to zuzuOS is highly encouraged as zuzuOS is currently at a very early stage. The sections below detail various contribution paths one might prefer.
+zuzuOS is developed in [kagantmr/zuzuos](https://github.com/kagantmr/zuzuos); send userspace changes there. Contributing to zuzuOS is highly encouraged as zuzuOS is currently at a very early stage. The sections below detail various contribution paths one might prefer.
 
 ### Utilities
 
