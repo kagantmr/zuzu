@@ -18,8 +18,6 @@ jobs:
   build:
     name: ${{ matrix.arch }}-${{ matrix.board }}
     runs-on: ubuntu-24.04
-    # virt stalls after "Kernel up" before tests/init runs; a known kernel bug.
-    continue-on-error: ${{ matrix.board == 'virt' }}
     strategy:
       fail-fast: false
       matrix:
