@@ -20,7 +20,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include <types.h>
+#include <zuzu/types.h>
 
 #define LOG_FMT(fmt) "(pmm) " fmt
 #include "core/log.h"

@@ -9,7 +9,7 @@
 #include "kernel/mm/pmm/pmm.h"
 #include "kernel/mm/vmm/vmm.h"
 #include <arch/timer.h>
-#include <stdio.h>
+#include <snprintf.h>
 #include <string.h>
 #include <zuzu/syspage.h>
 

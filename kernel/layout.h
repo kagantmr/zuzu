@@ -9,7 +9,7 @@
 #include <bitmap.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 /** @brief Most RAM banks the kernel records. */
 #define RAM_BANKS_MAX 4

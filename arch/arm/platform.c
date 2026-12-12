@@ -6,7 +6,7 @@
 #include "drivers/driver.h"
 #include <arch/platform.h>
 #include <stdint.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 #include BOARD_BOOT_H
 

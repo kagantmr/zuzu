@@ -9,7 +9,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
-#include <types.h>
+#include <zuzu/types.h>
 #include <zuzu/err.h>
 
 /** @brief log2 of the page size. */

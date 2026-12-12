@@ -1,6 +1,6 @@
 # zuzu config.txt for Raspberry Pi 4 (BCM2711), AArch64 kernel
 #
-# Staged onto the boot partition by `make ARCH=aarch64 BOARD=rpi4 bootfs`,
+# Staged onto the boot partition by the aarch64-rpi4 preset's bootfs target,
 # alongside zuzu.img, initrd.cpio and bcm2711-rpi-4-b.dtb. The vendor firmware
 # (start4.elf, fixup4.dat) comes from a Raspberry Pi Imager card.
 

@@ -1,0 +1,56 @@
+# ZuzuKernelConfig.cmake - the installed zuzu kernel SDK for one board.
+#
+#   find_package(ZuzuKernel REQUIRED)    with CMAKE_PREFIX_PATH or ZuzuKernel_DIR set
+#
+# Sets the ZUZU_* variables below and the zuzu::abi interface target, whose
+# include directory carries the ABI and common headers. Userland never sees the
+# kernel's autoconf.h; the config values it needs are ZUZU_CONFIG_*.
+
+get_filename_component(_zuzu_prefix "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
+
+set(ZUZU_ARCH  "@ZUZU_ARCH@")
+set(ZUZU_BOARD "@ZUZU_BOARD@")
+set(ZUZU_VERSION "@PROJECT_VERSION@")
+set(ZUZU_TOOLCHAIN_FILE "${CMAKE_CURRENT_LIST_DIR}/toolchain-@ZUZU_ARCH@.cmake")
+
+# Code generation for userland.
+set(ZUZU_CPUFLAGS "@ZUZU_CPUFLAGS@")
+set(ZUZU_USER_FP "@ZUZU_ARCH_USER_FP@")
+set(ZUZU_USER_ISA "@ZUZU_ARCH_USER_ISA@")
+set(ZUZU_NEWLIB_TRIPLE "@ZUZU_ARCH_NEWLIB_TRIPLE@")
+
+# Kernel artifacts.
+set(ZUZU_KERNEL_ELF "${_zuzu_prefix}/boot/zuzu.elf")
+set(ZUZU_KERNEL_IMG "${_zuzu_prefix}/boot/zuzu.img")
+set(ZUZU_DTB "${_zuzu_prefix}/boot/@ZUZU_SDK_DTB_NAME@")
+set(ZUZU_BOOT_FILES)
+foreach(_f @ZUZU_SDK_BOOT_FILE_NAMES@)
+  list(APPEND ZUZU_BOOT_FILES "${_zuzu_prefix}/boot/${_f}")
+endforeach()
+
+# Headers and the sources shared with userland's libc.
+set(ZUZU_INCLUDE_DIR "${_zuzu_prefix}/include")
+set(ZUZU_COMMON_SOURCES)
+foreach(_f @ZUZU_SDK_COMMON_SOURCE_NAMES@)
+  list(APPEND ZUZU_COMMON_SOURCES "${_zuzu_prefix}/share/zuzu/common/src/${_f}")
+endforeach()
+set(ZUZU_SCRIPTS_DIR "${_zuzu_prefix}/share/zuzu/scripts")
+
+# Kernel config values userland reads.
+@ZUZU_SDK_CONFIG@
+# QEMU and boot metadata. In ZUZU_QEMU_SD_DRIVE, @SD_IMG@ stands for the SD image.
+set(ZUZU_QEMU_BIN "@ZUZU_QEMU_BIN@")
+set(ZUZU_QEMU_MACHINE "@ZUZU_QEMU_MACHINE@")
+set(ZUZU_QEMU_CPU "@ZUZU_QEMU_CPU@")
+set(ZUZU_QEMU_MEM "@ZUZU_QEMU_MEM@")
+set(ZUZU_QEMU_NET "@ZUZU_QEMU_NET@")
+set(ZUZU_QEMU_NIC_MODEL "@ZUZU_QEMU_NIC_MODEL@")
+set(ZUZU_QEMU_SD_DRIVE [=[@ZUZU_QEMU_SD_DRIVE@]=])
+set(ZUZU_SMOKE_NONE_REASON "@ZUZU_SMOKE_NONE_REASON@")
+
+if(NOT TARGET zuzu::abi)
+  add_library(zuzu::abi INTERFACE IMPORTED)
+  set_target_properties(zuzu::abi PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${ZUZU_INCLUDE_DIR}")
+endif()
+
+unset(_zuzu_prefix)

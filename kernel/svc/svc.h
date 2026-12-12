@@ -12,7 +12,7 @@
 #include "stddef.h"
 #include "stdint.h"
 #include <arch/regs.h>
-#include <svc_nums.h>
+#include <zuzu/svc_nums.h>
 #include <zuzu/err.h>
 
 /**

@@ -1,0 +1,2 @@
+# Kernel smoke-test initrd: the first entry is the root service.
+bin/init

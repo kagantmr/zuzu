@@ -15,7 +15,7 @@
 #include <arch/fpu.h>
 #include <arch/regs.h>
 #include <list.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 /**
  * @brief Forward declaration of SpaceObject.

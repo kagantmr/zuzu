@@ -11,6 +11,6 @@
 /**
  * Include arch implementation. 
  */
-#include <arch_impl/cycles.h>
+#include <cpu/cycles.h>
 
 #endif // ARCH_CYCLES_H

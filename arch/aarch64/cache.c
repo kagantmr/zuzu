@@ -5,7 +5,7 @@
 
 #include <arch/barrier.h>
 #include <arch/cache.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 #define CACHE_LINE ((VirtAddr)64) /**< D-cache line size the range operations step by. */
 

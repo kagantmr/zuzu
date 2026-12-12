@@ -1,7 +1,7 @@
 #ifndef VIRT_LAYOUT_H
 #define VIRT_LAYOUT_H
 
-#include <arch_impl/user_layout.h>
+#include <zuzu/arch/user_layout.h>
 
 /* Kernel physical/virtual split. QEMU's `virt` machine places RAM at
  * 0x40000000 (vexpress-a15 uses 0x80000000, rpi4 uses 0). There is no

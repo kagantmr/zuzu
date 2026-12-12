@@ -9,7 +9,7 @@
 #include <arch_impl/regs.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 /**
  * @brief Follows the frame-record chain and collects return addresses.

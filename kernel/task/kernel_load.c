@@ -17,7 +17,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include <util/zxf.h>
+#include <zxf.h>
 #include <zuzu/err.h>
 #include <zuzu/user_layout.h>
 

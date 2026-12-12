@@ -1,7 +1,7 @@
 #ifndef RPI4_LAYOUT_H
 #define RPI4_LAYOUT_H
 
-#include <arch_impl/user_layout.h>
+#include <zuzu/arch/user_layout.h>
 
 /* Kernel physical/virtual split.
  * RAM starts at PA 0 on the BCM2711; the firmware loads a 64-bit kernel at

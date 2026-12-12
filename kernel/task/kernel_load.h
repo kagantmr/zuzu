@@ -9,7 +9,7 @@
 #include "kernel/space/space.h"
 #include <stddef.h>
 #include <stdint.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 /**
  * @brief Creates a space, injects its ZXF data into it, and passes arguments, then starts its initial task.

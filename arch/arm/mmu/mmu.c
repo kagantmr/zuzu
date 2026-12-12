@@ -6,7 +6,7 @@
 #include "kernel/layout.h"
 #include "kernel/mm/pmm/pmm.h"
 #include "l2_pool.h"
-#include "types.h"
+#include <zuzu/types.h>
 #include <arch/asid.h>
 #include <arch/barrier.h>
 #include <arch/cpu.h>

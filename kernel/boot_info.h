@@ -9,7 +9,7 @@
 #include "kernel/dev/fdt_wrappers.h"
 #include <stddef.h>
 #include <stdint.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 /**
  * @brief Boot information copied out of the device tree before it is discarded.

@@ -17,7 +17,7 @@
 #include <arch/irq.h>
 #include <arch/mmu.h>
 #include <arch/regs.h>
-#include <arch_impl/sysreg.h>
+#include <cpu/sysreg.h>
 #include <zuzu/user_layout.h>
 #include "esr.h"
 #include <stdint.h>

@@ -1,15 +1,11 @@
 mainmenu "zuzu kernel configuration"
 
-comment "Board is chosen with BOARD= on the make command line, not here."
-comment "Each board has its own .config under build/<arch>-<board>/."
+comment "The board is chosen by the CMake preset, not here."
+comment "Each preset has its own .config under build/<arch>-<board>/."
 
 source "core/Kconfig"
 source "kernel/Kconfig"
 source "drivers/Kconfig"
-
-# Out-of-tree project options; EXT_KCONFIG is exported by the Makefile and is
-# empty (no-op) without EXT=.
-osource "$(EXT_KCONFIG)"
 
 menu "Build options"
 

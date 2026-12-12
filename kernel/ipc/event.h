@@ -12,7 +12,7 @@
 #include <arch/regs.h>
 #include <list.h>
 #include <stdbool.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 /**
  * @brief Forward declaration for SpaceObject.

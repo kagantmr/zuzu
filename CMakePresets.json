@@ -1,0 +1,77 @@
+{
+  "version": 9,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 31,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "arm-vexpress-a15",
+      "displayName": "Versatile Express Cortex-A15 (QEMU)",
+      "inherits": "base",
+      "toolchainFile": "${sourceDir}/cmake/toolchain-arm.cmake",
+      "cacheVariables": {
+        "ZUZU_ARCH": "arm",
+        "ZUZU_BOARD": "vexpress-a15"
+      }
+    },
+    {
+      "name": "arm-virt",
+      "displayName": "QEMU virt, AArch32",
+      "inherits": "base",
+      "toolchainFile": "${sourceDir}/cmake/toolchain-arm.cmake",
+      "cacheVariables": {
+        "ZUZU_ARCH": "arm",
+        "ZUZU_BOARD": "virt"
+      }
+    },
+    {
+      "name": "arm-rpi4",
+      "displayName": "Raspberry Pi 4, AArch32",
+      "inherits": "base",
+      "toolchainFile": "${sourceDir}/cmake/toolchain-arm.cmake",
+      "cacheVariables": {
+        "ZUZU_ARCH": "arm",
+        "ZUZU_BOARD": "rpi4"
+      }
+    },
+    {
+      "name": "aarch64-rpi4",
+      "displayName": "Raspberry Pi 4, AArch64",
+      "inherits": "base",
+      "toolchainFile": "${sourceDir}/cmake/toolchain-aarch64.cmake",
+      "cacheVariables": {
+        "ZUZU_ARCH": "aarch64",
+        "ZUZU_BOARD": "rpi4"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "arm-vexpress-a15",
+      "configurePreset": "arm-vexpress-a15"
+    },
+    {
+      "name": "arm-virt",
+      "configurePreset": "arm-virt"
+    },
+    {
+      "name": "arm-rpi4",
+      "configurePreset": "arm-rpi4"
+    },
+    {
+      "name": "aarch64-rpi4",
+      "configurePreset": "aarch64-rpi4"
+    }
+  ]
+}

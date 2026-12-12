@@ -7,7 +7,7 @@
 #define ARCH_AARCH64_IMPL_THREAD_H
 
 #include "kernel/task/task.h"
-#include "sysreg.h"
+#include <cpu/sysreg.h>
 
 /**
  * @brief Loads a task's info block address into TPIDRRO_EL0, where user code reads it.

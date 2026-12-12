@@ -8,7 +8,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 /** @brief Masks IRQs on this CPU (cpsid i). */
 static inline void ArchGlobalIrqDisable(void) { __asm__ volatile("cpsid i" ::: "memory"); }

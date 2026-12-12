@@ -8,7 +8,7 @@ The project accepts LLM-aided contributions, but requires human supervision at a
 
 ## zuzuOS contributions
 
-Contributing to zuzuOS is highly encouraged as zuzuOS is currently at a very early stage. The sections below detail various contribution paths one might prefer.
+zuzuOS is developed in [kagantmr/zuzuos](https://github.com/kagantmr/zuzuos); send userspace changes there. Contributing to zuzuOS is highly encouraged as zuzuOS is currently at a very early stage. The sections below detail various contribution paths one might prefer.
 
 ### Utilities
 
@@ -47,5 +47,5 @@ Kernel bug fixes are an important part of zuzu, and it would be appreciated!
 - Functions and types are `PascalCase` (`KSymLookup`, `PanicFaultContext`), variables and fields are `snake_case`, macros are `UPPER_SNAKE_CASE`, and anything architecture-specific lives under `arch/` behind an `Arch`-prefixed function. 
 - Code outside `arch/` must stay correct at both 32 and 64 bits: use `uintptr_t` for addresses, never `uint32_t`. 
 - A change must compile with no warnings. 
-- Every function, type and macro gets a Doxygen `@brief` (`make doc-check` lists what's missing). 
+- Every function, type and macro gets a Doxygen `@brief` (the `doc-check` target lists what's missing). 
 - Commits follow Conventional Commits with a scope, e.g. `fix(irq): ...` or `docs(arch): ...`.

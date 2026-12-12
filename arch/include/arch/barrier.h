@@ -9,6 +9,6 @@
 /**
  * Include arch implementation. 
  */
-#include <arch_impl/barrier.h>
+#include <cpu/barrier.h>
 
 #endif // ARCH_BARRIER_H

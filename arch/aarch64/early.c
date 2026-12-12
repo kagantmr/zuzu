@@ -17,7 +17,7 @@
 #include <arch/platform.h>
 #include <arch/fpu.h>
 #include <arch/symbols.h>
-#include <arch_impl/sysreg.h>
+#include <cpu/sysreg.h>
 #include <string.h>
 
 #define LOG_FMT(fmt) "(early) " fmt

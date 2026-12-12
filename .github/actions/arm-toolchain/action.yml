@@ -1,5 +1,5 @@
 name: arm-toolchain
-description: Host Python deps plus the pinned Arm GNU Toolchain (with newlib) on PATH
+description: Host Python deps, CMake and Ninja, plus the pinned Arm GNU Toolchain (with newlib) on PATH
 
 inputs:
   target:
@@ -17,7 +17,7 @@ runs:
         cache-dependency-path: requirements.txt
     - name: Install host Python dependencies
       shell: bash
-      run: pip install -r requirements.txt
+      run: pip install -r requirements.txt "cmake>=3.31" ninja
     - name: Cache toolchain
       id: cache
       uses: actions/cache@v4

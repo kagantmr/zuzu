@@ -7,7 +7,7 @@
 #define ARCH_AARCH64_IMPL_FPU_H
 
 #include <arch/barrier.h>
-#include <arch_impl/sysreg.h>
+#include <cpu/sysreg.h>
 #include <stdint.h>
 
 /** @brief CPACR_EL1.FPEN, bits 21:20: 0b11 lets EL0 and EL1 use FP/SIMD, 0b00 traps both. */

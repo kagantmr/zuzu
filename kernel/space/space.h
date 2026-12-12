@@ -11,7 +11,7 @@
 #include "kernel/mm/vmm/vmm.h"
 #include "kernel/task/task.h"
 #include <bitmap.h>
-#include <util/tls.h>
+#include <zuzu/tls.h>
 
 /**
  * @brief Kernel-wide limit on the maximum number of spaces.

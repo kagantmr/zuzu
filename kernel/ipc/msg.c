@@ -12,7 +12,7 @@
 #include "kernel/sched/sched.h"
 #include "kernel/space/space.h"
 #include <string.h>
-#include <util/tls.h>
+#include <zuzu/tls.h>
 #include <zuzu/err.h>
 
 #ifdef CONFIG_ZUZU_BENCH

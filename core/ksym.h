@@ -6,7 +6,7 @@
 #define KSYM_H
 
 #include <stdint.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 /** @brief One entry of the kernel symbol table. */
 typedef struct {

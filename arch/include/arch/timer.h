@@ -7,7 +7,7 @@
 #define ARCH_TIMER_H
 
 #include <stdint.h>
-#include <types.h>
+#include <zuzu/types.h>
 
 /** @brief Sets up the timer and its interrupt, leaving the timer disarmed. */
 void ArchTimerInit(void);

@@ -3,58 +3,58 @@
 # symbol table. zuzu.img carries no DWARF, so it survives debug-info churn and
 # stays a tight invariant on what actually boots across a build-system change.
 #
-#   scripts/baseline.sh save     [board...]
-#   scripts/baseline.sh check    [board...]
+#   scripts/baseline.sh save     [preset...]
+#   scripts/baseline.sh check    [preset...]
+#
+# Presets default to every configure preset (cmake --list-presets).
 set -eu
 
-MAKE=${MAKE:-gmake}
 DIR=${BASELINE_DIR:-.baseline}
-CROSS=${CROSS:-arm-none-eabi-}
-
 
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-1700000000}
 
 cmd=${1:-check}
 shift 2>/dev/null || true
-boards=${*:-}
-[ -n "$boards" ] || boards=$($MAKE -s print-BOARDS)
+presets=${*:-}
+[ -n "$presets" ] || presets=$(cmake --list-presets=configure | sed -n 's/^ *"\([^"]*\)".*/\1/p')
 
 fail=0
 
-for b in $boards; do
-    $MAKE -j"$(getconf _NPROCESSORS_ONLN)" BOARD="$b" kernel img >/dev/null
-    # Ask make where it put things rather than assuming the layout.
-    img=$($MAKE -s BOARD="$b" print-IMG)
-    elf=$($MAKE -s BOARD="$b" print-TARGET)
+for p in $presets; do
+    cmake --preset "$p" >/dev/null
+    cmake --build --preset "$p" --target img >/dev/null
+    img=build/$p/zuzu.img
+    elf=build/$p/zuzu.elf
+    nm=$(sed -n 's/^CMAKE_NM:FILEPATH=//p' "build/$p/CMakeCache.txt")
     case "$cmd" in
     save)
         mkdir -p "$DIR"
-        cp "$img" "$DIR/$b.img"
-        "${CROSS}nm" --defined-only -n "$elf" | awk '{print $1, $3}' > "$DIR/$b.nm"
-        echo "  SAVE    $b  ($(wc -c < "$DIR/$b.img" | tr -d ' ') bytes)"
+        cp "$img" "$DIR/$p.img"
+        "$nm" --defined-only -n "$elf" | awk '{print $1, $3}' > "$DIR/$p.nm"
+        echo "  SAVE    $p  ($(wc -c < "$DIR/$p.img" | tr -d ' ') bytes)"
         ;;
     check)
-        if [ ! -f "$DIR/$b.img" ]; then
-            echo "  MISS    $b  no baseline; run: scripts/baseline.sh save"
+        if [ ! -f "$DIR/$p.img" ]; then
+            echo "  MISS    $p  no baseline; run: scripts/baseline.sh save"
             fail=1
             continue
         fi
-        if cmp -s "$img" "$DIR/$b.img"; then
-            echo "  OK      $b  img identical"
+        if cmp -s "$img" "$DIR/$p.img"; then
+            echo "  OK      $p  img identical"
         else
-            echo "  DIFF    $b  img DIFFERS from baseline"
+            echo "  DIFF    $p  img DIFFERS from baseline"
             fail=1
         fi
-        "${CROSS}nm" --defined-only -n "$elf" | awk '{print $1, $3}' > "$DIR/$b.nm.new"
-        if ! diff -q "$DIR/$b.nm" "$DIR/$b.nm.new" >/dev/null; then
-            echo "  DIFF    $b  symbols differ:"
-            diff "$DIR/$b.nm" "$DIR/$b.nm.new" | head -20
+        "$nm" --defined-only -n "$elf" | awk '{print $1, $3}' > "$DIR/$p.nm.new"
+        if ! diff -q "$DIR/$p.nm" "$DIR/$p.nm.new" >/dev/null; then
+            echo "  DIFF    $p  symbols differ:"
+            diff "$DIR/$p.nm" "$DIR/$p.nm.new" | head -20
             fail=1
         fi
-        rm -f "$DIR/$b.nm.new"
+        rm -f "$DIR/$p.nm.new"
         ;;
     *)
-        echo "usage: $0 {save|check} [board...]" >&2
+        echo "usage: $0 {save|check} [preset...]" >&2
         exit 2
         ;;
     esac

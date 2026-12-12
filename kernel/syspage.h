@@ -8,7 +8,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
-#include <types.h>
+#include <zuzu/types.h>
 #include <zuzu/syspage.h>
 
 /** @brief Kernel mapping of the syspage; NULL before SyspageInit(). */

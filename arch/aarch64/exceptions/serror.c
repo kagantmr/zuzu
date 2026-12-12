@@ -5,7 +5,7 @@
  */
 
 #include <arch/regs.h>
-#include <arch_impl/sysreg.h>
+#include <cpu/sysreg.h>
 #include "core/panic.h"
 
 /**

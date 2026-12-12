@@ -13,7 +13,12 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <types.h>
+#include <zuzu/types.h>
+#include "kernel/mm/alloc.h"
+/** @brief Vector storage comes from the kernel heap, zeroed. */
+#define VEC_ALLOC(sz) KZAlloc(sz)
+/** @brief Frees vector storage from VEC_ALLOC(). */
+#define VEC_FREE(ptr) KFree(ptr)
 #include <vector.h>
 #include BOARD_LAYOUT_H
 #include <arch/asid.h>
