@@ -9,8 +9,7 @@ This repository is the kernel and its SDK (`abi/`, `common/`). zuzuOS lives in
 
 ## Build
 
-Needs CMake 3.31+, Ninja, Python 3 (`pip install -r requirements.txt`), and an
-`arm-none-eabi-` or `aarch64-none-elf-` GCC. There is one preset per board:
+Needs CMake 3.31+, Ninja, Python 3 (`pip install -r requirements.txt`) and an ARM cross-compiler (AArch64 or ARMv7). There is one preset per board:
 
 ```bash
 cmake --list-presets
@@ -28,10 +27,8 @@ cmake --build --preset arm-vexpress-a15
 cmake --build --preset arm-vexpress-a15 --target smoke
 ```
 
-`smoke` boots the kernel under QEMU with `tests/init`, a minimal root service.
-Other targets: `run`, `debug`, `menuconfig`, `hal-check`, `sep-check`,
-`doc-check`, `analyze`, `bootfs` (Pi 4). `cmake --install build/<preset> --prefix <dir>`
-installs the kernel SDK that zuzuOS builds against.
+`smoke` will boot the kernel under QEMU with `tests/init`, a minimal root service.
+`cmake --install build/<preset> --prefix <dir>` installs the kernel SDK that zuzuOS builds against.
 
 ## About
 
@@ -55,7 +52,7 @@ zuzu is still under active development. Contributions are appreciated, please re
 | Loaf rewrite                                           | done    | Prowl                         |
 | Object management                                      | done    | Prowl                         |
 | AArch64 port                                           | done    | Prowl 2.1.1                   |
-| Settlement of the object model semantics               | pending | Knead                         |
+| Settlement of the object model semantics               | in progress | Knead                         |
 | Global lap and SMP                                     | done    | Knead                         |
 
 ### zuzuOS
@@ -68,7 +65,7 @@ zuzu is still under active development. Contributions are appreciated, please re
 | Network stack: UDP & TCP            | done    | zuzuOS v0.8                   |
 | BSP: Graphics stack & KMI drivers   | done    | zuzuOS v0.8                   |
 | Raspberry Pi 4: Ethernet (GENET)    | done    | zuzuOS v0.8                   |
-| Network stack: multiple devices     | pending | zuzuOS v0.8                   |
+| Network stack: multiple devices     | done    | zuzuOS v0.8                   |
 | Resurrection: Driver crash recovery | pending | zuzuOS v0.8                   |
 | Resurrection: Full crash recovery   | pending | zuzuOS v0.9                   |
 | User: full user acct support        | pending | zuzuOS v1.0 Sherbet           |
