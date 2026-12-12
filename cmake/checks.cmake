@@ -6,7 +6,6 @@
 #   doc-report     the same checks for one path, not yet in scope: DIR=<path>
 #   analyze        rebuild the kernel under -fanalyzer into analyze/, log in analyzer.log
 #   dump           objdump -D of zuzu.elf into zuzu.dump
-#   docs-site      regenerate zuzu-docs pages into ZUZU_DOCS_OUT
 #   links          build/zuzu.{elf,map,img} -> this build, for debuggers and habit
 
 # Flags as text for the shell-driven checks, paths relative to the source root.
@@ -110,19 +109,11 @@ add_custom_target(analyze
   COMMENT "Rebuilding the kernel under -fanalyzer"
   VERBATIM)
 
-# ---- dump, docs-site, links --------------------------------------------------------
+# ---- dump, links --------------------------------------------------------
 add_custom_target(dump
   COMMAND sh -c "'${CMAKE_OBJDUMP}' -D '$<TARGET_FILE:zuzu.elf>' > '${CMAKE_BINARY_DIR}/zuzu.dump'"
   DEPENDS zuzu.elf
   COMMENT "Disassembling zuzu.elf into zuzu.dump"
-  VERBATIM)
-
-set(ZUZU_DOCS_OUT ${CMAKE_SOURCE_DIR}/../zuzu-docs CACHE PATH "zuzu-docs checkout docs-site writes into")
-add_custom_target(docs-site
-  COMMAND sh scripts/docs_site.sh ${ZUZU_DOCS_OUT}
-  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-  USES_TERMINAL
-  COMMENT "Regenerating zuzu-docs pages"
   VERBATIM)
 
 # Only when this build lives under build/, so a build elsewhere never touches
