@@ -2,7 +2,7 @@
 
 ![Boot screen](docs/img/shell_new.png)
 
--# ⚠️ This repo no longer contains the zuzuOS operating system, written under the zuzu kernel. For the operating system, visit https://github.com/kagantmr/zuzuos
+**⚠️ This repo no longer contains the zuzuOS operating system, written under the zuzu kernel. For the operating system, visit [its own repository.](https://github.com/kagantmr/zuzuos/labels).**
 
 zuzu is a education/learning microkernel written from scratch in C and ARM assembly targeting IoT devices. Microkernels have a reputation for being too slow for practical use, mostly due to Mach. zuzu is an argument that this is no longer true for the embedded, IoT, and router-class systems.
 
