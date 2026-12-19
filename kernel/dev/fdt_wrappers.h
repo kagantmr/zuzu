@@ -83,6 +83,19 @@ bool FdtGetReservedMem(uint32_t index, uint64_t *out_addr, uint64_t *out_size);
 bool FdtGetReg(const char *path, int index, uint64_t *out_addr, uint64_t *out_size);
 
 /**
+ * @brief Read one RAM range from the device tree's memory nodes.
+ *
+ * Every root node with @c device_type = "memory" counts, in blob order, and each @c reg entry of
+ * each node is one range; a tree may describe RAM with one node or several.
+ *
+ * @param[in] index Which range to read, from 0, across all memory nodes.
+ * @param[out] out_addr Receives the start address.
+ * @param[out] out_size Receives the size in bytes.
+ * @return true on success, false past the last range.
+ */
+bool FdtGetMemory(int index, uint64_t *out_addr, uint64_t *out_size);
+
+/**
  * @brief Get the bounds of the initrd the bootloader recorded under @c /chosen.
  *
  * @param[out] out_start Receives the start address.

@@ -111,8 +111,20 @@ _Noreturn void early(void *dtb_ptr)
     kernel_layout.boot_start_pa = (PhysAddr)_boot_start;
     kernel_layout.boot_end_pa = (PhysAddr)_boot_end;
 
-    uint64_t ram_base, ram_size;
-    if (!FdtGetReg("/memory", 0, &ram_base, &ram_size))
+    uint64_t ram_base = 0, ram_size = 0, base, size;
+    PhysAddr kpa = kernel_layout.kernel_start_pa;
+    for (int i = 0; FdtGetMemory(i, &base, &size); i++) {
+        if (kpa >= base && kpa - base < size) {
+            ram_base = base;
+            ram_size = size;
+            break;
+        }
+        if (ram_size == 0 || base < ram_base) {
+            ram_base = base;
+            ram_size = size;
+        }
+    }
+    if (ram_size == 0)
         panic("Failed to find memory cell in DTB");
 
     uint64_t linear_max = (uint64_t)(IOREMAP_BASE - PA_TO_VA((PhysAddr)ram_base));
