@@ -73,4 +73,3 @@ zuzu's own code is MIT-licensed. The components below keep their own licenses.
 ## Credits
 
 - zuzu logo designed by Zoz
-- zuzuFONT designed by Esther (fbcons)
