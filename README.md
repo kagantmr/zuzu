@@ -2,10 +2,9 @@
 
 ![Boot screen](docs/img/shell_new.png)
 
-zuzu is a education/learning microkernel written from scratch in C and ARM assembly targeting IoT devices. **zuzuOS** is the userspace that runs on top of it with drivers, services for protocol stacks, shell and otehr applications. Microkernels have a reputation for being too slow for practical use, mostly due to Mach. zuzu is an argument that this is no longer true for the embedded, IoT, and router-class systems.
+-# ⚠️ This repo no longer contains the zuzuOS operating system, written under the zuzu kernel. For the operating system, visit https://github.com/kagantmr/zuzuos
 
-This repository is the kernel and its SDK (`abi/`, `common/`). zuzuOS lives in
-[kagantmr/zuzuos](https://github.com/kagantmr/zuzuos), which carries zuzu as a submodule.
+zuzu is a education/learning microkernel written from scratch in C and ARM assembly targeting IoT devices. Microkernels have a reputation for being too slow for practical use, mostly due to Mach. zuzu is an argument that this is no longer true for the embedded, IoT, and router-class systems.
 
 ## Build
 
@@ -55,20 +54,6 @@ zuzu is still under active development. Contributions are appreciated, please re
 | Settlement of the object model semantics               | in progress | Knead                         |
 | Global lap and SMP                                     | done    | Knead                         |
 
-### zuzuOS
-
-| Feature                             | Status  | Version (planned or complete) |
-| ----------------------------------- | ------- | ----------------------------- |
-| User: Booting into a shell          | done    | zuzuOS v0.5                   |
-| BSP: UART & SD card drivers         | done    | zuzuOS v0.5                   |
-| Network stack: link layer, IP       | done    | zuzuOS v0.7                   |
-| Network stack: UDP & TCP            | done    | zuzuOS v0.8                   |
-| BSP: Graphics stack & KMI drivers   | done    | zuzuOS v0.8                   |
-| Raspberry Pi 4: Ethernet (GENET)    | done    | zuzuOS v0.8                   |
-| Network stack: multiple devices     | done    | zuzuOS v0.8                   |
-| Resurrection: Driver crash recovery | pending | zuzuOS v0.8                   |
-| Resurrection: Full crash recovery   | pending | zuzuOS v0.9                   |
-| User: full user acct support        | pending | zuzuOS v1.0 Sherbet           |
 
 ## Documentation
 
