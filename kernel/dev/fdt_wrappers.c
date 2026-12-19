@@ -297,6 +297,49 @@ bool FdtGetReg(const char *path, int index, uint64_t *out_addr, uint64_t *out_si
     return true;
 }
 
+bool FdtGetMemory(int index, uint64_t *out_addr, uint64_t *out_size)
+{
+    if (!out_addr || !out_size || index < 0 || !g_fdt_ready)
+        return false;
+
+    uint32_t acells = 2;
+    uint32_t scells = 1;
+    (void)FdtGetU32("/", "#address-cells", &acells);
+    (void)FdtGetU32("/", "#size-cells", &scells);
+    if (acells < 1 || acells > 2 || scells < 1 || scells > 2)
+        return false;
+    const int entry = (int)(acells + scells) * 4;
+
+    int node;
+    fdt_for_each_subnode(node, g_fdt, 0)
+    {
+        int len = 0;
+        const char *type = fdt_getprop(g_fdt, node, "device_type", &len);
+        if (!type || len < 7 || strcmp(type, "memory") != 0)
+            continue;
+
+        const uint8_t *reg = fdt_getprop(g_fdt, node, "reg", &len);
+        if (!reg || len < entry)
+            continue;
+        int count = len / entry;
+        if (index >= count) {
+            index -= count;
+            continue;
+        }
+
+        const uint8_t *p = reg + index * entry;
+        uint64_t addr = 0, size = 0;
+        for (uint32_t i = 0; i < acells; i++)
+            addr = (addr << 32) | read_be32(p + i * 4);
+        for (uint32_t i = 0; i < scells; i++)
+            size = (size << 32) | read_be32(p + (acells + i) * 4);
+        *out_addr = addr;
+        *out_size = size;
+        return true;
+    }
+    return false;
+}
+
 size_t FdtTotalSize(void)
 {
     if (!g_fdt_ready)

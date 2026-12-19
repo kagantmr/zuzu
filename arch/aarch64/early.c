@@ -26,7 +26,7 @@
 RamLayout kernel_layout;
 
 /**
- * @brief Fills the RAM banks and the RAM span of kernel_layout from the device tree's @c /memory node.
+ * @brief Fills the RAM banks and the RAM span of kernel_layout from the device tree's memory nodes.
  *
  * Banks are kept sorted by address and cut off where the linear map ends. Empty banks and banks
  * past RAM_BANKS_MAX are dropped.
@@ -40,7 +40,7 @@ static bool ReadRamBanks(void)
     size_t count = 0;
 
     uint64_t base, size;
-    for (int i = 0; FdtGetReg("/memory", i, &base, &size); i++) {
+    for (int i = 0; FdtGetMemory(i, &base, &size); i++) {
         uint64_t end = base + size;
         if (end > linear_end)
             end = linear_end;
